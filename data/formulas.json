@@ -1,7 +1,7 @@
 {
   "schemaVersion": 2,
   "appName": "Excel 公式库",
-  "updatedAt": "2026-12-12T15:58:25.268Z",
+  "updatedAt": "2026-12-12T17:45:12.507Z",
   "categories": [
     {
       "id": "hr",
@@ -47,6 +47,11 @@
       "id": "clean",
       "name": "数据清洗",
       "icon": "🧹"
+    },
+    {
+      "id": "golf",
+      "name": "Code Golf",
+      "icon": "🏌️"
     }
   ],
   "formulas": [
@@ -3743,6 +3748,731 @@
           "type": "新增",
           "summary": "初始版本",
           "formula": "=LOOKUP(\"座\",$A$2:{{当前单元格}})"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "MAP",
+        "SEQUENCE"
+      ],
+      "notes": "",
+      "id": "golf-coord-map",
+      "title": "骨架A 坐标化枚举（MAP + SEQUENCE）",
+      "category": "golf",
+      "summary": "把所有位置变成数组，后续用 INDEX 取数，替代逐行填充。",
+      "detail": "【用途】对每个元素做同一件事，但结果要按原顺序排。\n【写法】SEQUENCE 生成 1..n 的行号，MAP 遍历，INDEX 取数。\n【进阶】需要（行,列）对时改用 MAKEARRAY(ROWS(a),COLUMNS(a),LAMBDA(r,c,...))。\n【示例】=MAP(SEQUENCE(3),LAMBDA(i,INDEX(B2:D2,i)))",
+      "formula": "=MAP(SEQUENCE(ROWS(数据区)),LAMBDA(r,INDEX(数据区,r)))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=MAP(SEQUENCE(ROWS(数据区)),LAMBDA(r,INDEX(数据区,r)))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "REDUCE",
+        "SCAN"
+      ],
+      "notes": "",
+      "id": "golf-reduce-scan",
+      "title": "骨架B 遍历累积（REDUCE / SCAN）",
+      "category": "golf",
+      "summary": "REDUCE 算最终值，SCAN 返回全部中间状态；前缀和只需一行。",
+      "detail": "【REDUCE】=REDUCE(初始值,序列,LAMBDA(acc,x,新acc)) —— 适合最终答案。\n【SCAN】=SCAN(初始值,序列,LAMBDA(acc,x,新acc)) —— 适合过程/状态曲线。\n【省字符】初始值可省略：SCAN(,x,SUM)。\n【坑】省略初始值与写 0 时首项可能差一位，按题目要求选。\n【示例】累计去重：=UNIQUE(VSTACK(acc,新值))",
+      "formula": "=SCAN(,B2:B10,SUM)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=SCAN(,B2:B10,SUM)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "MAKEARRAY",
+        "FILTER"
+      ],
+      "notes": "",
+      "id": "golf-make-filter",
+      "title": "骨架C 生成-筛选（MAKEARRAY + FILTER）",
+      "category": "golf",
+      "summary": "先造全部候选，再用 FILTER 一刀筛掉，暴力法最通用。",
+      "detail": "【套路】① MAKEARRAY 造候选矩阵 → ② TOCOL(...,1) 压平并吞错误 → ③ FILTER 留符合条件的。\n【优势】不用想循环边界，写起来最短。\n【示例】=FILTER(TOCOL(A2:C9,1),TOCOL(A2:C9,1)>80)",
+      "formula": "=FILTER(TOCOL(MAKEARRAY(3,3,LAMBDA(r,c,r&c)),1),TOCOL(MAKEARRAY(3,3,LAMBDA(r,c,r&c)),1)<>\"\")",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=FILTER(TOCOL(MAKEARRAY(3,3,LAMBDA(r,c,r&c)),1),TOCOL(MAKEARRAY(3,3,LAMBDA(r,c,r&c)),1)<>\"\")"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "MID",
+        "字符串"
+      ],
+      "notes": "",
+      "id": "golf-split-char",
+      "title": "字体拆字符 / 反向（MID + SEQUENCE）",
+      "category": "golf",
+      "summary": "字符串拆成字符数组；把第 4 参数写成 -1 就是反向拼接。",
+      "detail": "【正向】=MID(A2,SEQUENCE(LEN(A2)),1) → 竖排字符数组。\n【反向】=MID(A2,SEQUENCE(LEN(A2),,LEN(A2),-1),1) → 倒序。\n【拼回】外面加 CONCAT。\n【坑】中文字符与西文字符都按 1 个字符计（Excel 内部 UTF-16 代理对除外）。",
+      "formula": "=CONCAT(MID(A2,SEQUENCE(LEN(A2),,LEN(A2),-1),1))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=CONCAT(MID(A2,SEQUENCE(LEN(A2),,LEN(A2),-1),1))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "BASE",
+        "位运算"
+      ],
+      "notes": "",
+      "id": "golf-base-bit",
+      "title": "进制与位运算（BASE / BITAND / LOG）",
+      "category": "golf",
+      "summary": "用二进制字符串做「位与」，位数可控、比数值位运算更容易拼接。",
+      "detail": "【转二进制】=BASE(n,2) → 字符串。\n【位与】=BASE(BITAND(a,b),2,8) → 固定 8 位。\n【位数】=INT(LOG(n,2))+1。\n【数位拆分】=MID(BASE(n,10,LEN(n)),SEQUENCE(LEN(n)),1)。\n【坑】BASE 的第 2 参数是进制（2~36），不是位数。",
+      "formula": "=BASE(BITAND(255,15),2)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=BASE(BITAND(255,15),2)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "REGEXTEST",
+        "正则"
+      ],
+      "notes": "",
+      "id": "golf-regex-test",
+      "title": "骨架F 正则判定（REGEXTEST）",
+      "category": "golf",
+      "summary": "一句正则判断「是否纯数字」，比多重 ISNUMBER/ISERR 短得多。",
+      "detail": "【常用】纯数字 ^\\d+$；邮箱 ^[\\w.-]+@[\\w.-]+\\.[A-Za-z]{2,}$；中文 [\\u4e00-\\u9fa5]。\n【提取】=REGEXEXTRACT(A2,\"[A-Z]+\",1)。\n【坑】WPS 用 REGEXP，Excel 365 用 REGEXTEST/REGEXEXTRACT，函数名不同。",
+      "formula": "=REGEXTEST(A2,\"^\\d+$\")",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=REGEXTEST(A2,\"^\\d+$\")"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "REGEXREPLACE",
+        "正则"
+      ],
+      "notes": "",
+      "id": "golf-regex-replace",
+      "title": "骨架F 正则替换（REGEXREPLACE）",
+      "category": "golf",
+      "summary": "把「分母.分子」改写成「分母/分子」，$1/$2 引用捕获组。",
+      "detail": "【语法】=REGEXREPLACE(文本,正则,替换文本)，$1..$9 引用分组。\n【删除】替换为空 \"\"；只删第 n 次匹配可加 4 参数。\n【王牌用法】括号题：=REGEXREPLACE(x,\"\\(\\)\",1) 反复删成对括号。\n【坑】正则里的反斜杠在 Excel 字符串里要写两个。",
+      "formula": "=REGEXREPLACE(A2,\"(\\d+)\\.(\\d+)\",\"$1/$2\")",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=REGEXREPLACE(A2,\"(\\d+)\\.(\\d+)\",\"$1/$2\")"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "LOOKUP",
+        "阶梯"
+      ],
+      "notes": "",
+      "id": "golf-lookup-ladder",
+      "title": "骨架G 区间查找（LOOKUP 阶梯）",
+      "category": "golf",
+      "summary": "分段/阶梯判断不用嵌套 IF，LOOKUP 自动向下匹配。",
+      "detail": "【原理】LOOKUP(值, 升序阈值区, 结果区) 找「最后一个 ≤ 值」的位置。\n【示例】提成档位、税率、等级、分数段都适用。\n【替代】XLOOKUP(值,阈值区,结果区,,-1) 同样是「找小于等于」的精确匹配。",
+      "formula": "=LOOKUP(B2,{0,60,80,90},{\"D\",\"C\",\"B\",\"A\"})",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=LOOKUP(B2,{0,60,80,90},{\"D\",\"C\",\"B\",\"A\"})"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "GROUPBY",
+        "汇总"
+      ],
+      "notes": "",
+      "id": "golf-groupby",
+      "title": "骨架H 分组聚合（GROUPBY）",
+      "category": "golf",
+      "summary": "一行完成「按分类汇总」，替代数据透视表。",
+      "detail": "【语法】=GROUPBY(行字段,值,聚合函数)。\n【自定义】聚合参数可写 LAMBDA：GROUPBY(键,值,LAMBDA(x,MAX(x)))。\n【不要总计】默认会加总计行，用 DROP(GROUPBY(...),-1) 去掉。\n【坑】最后参数 0 表示不排序（保持原顺序）。",
+      "formula": "=GROUPBY(区域[分类],区域[值],SUM)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=GROUPBY(区域[分类],区域[值],SUM)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "FREQUENCY",
+        "区间"
+      ],
+      "notes": "",
+      "id": "golf-freq-drop",
+      "title": "骨架H 区间计数（FREQUENCY）",
+      "category": "golf",
+      "summary": "按分界统计各区间的个数，返回值比区间多 1 个，记得丢掉。",
+      "detail": "【原理】FREQUENCY(数据,分界) 返回 n+1 个计数，最后一个是大区间的累计。\n【收尾】DROP(...,-1) 去掉最后一项。\n【示例】分数段人数：=DROP(FREQUENCY(A2:A100,{59,69,79,89}),-1)",
+      "formula": "=DROP(FREQUENCY(数据,分界),-1)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=DROP(FREQUENCY(数据,分界),-1)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "LAMBDA",
+        "递归"
+      ],
+      "notes": "",
+      "id": "golf-lambda-rec",
+      "title": "骨架I 递归 LAMBDA（自调用）",
+      "category": "golf",
+      "summary": "LAMBDA 里引用自身即可递归，适合「层数不深」的算法题。",
+      "detail": "【写法】必须把函数名作为参数传进自身：LET(f,LAMBDA(f,x,...),f(f,x))，否则报 #NAME?。\n【示例】阶乘、回文、括号递归删除都用这个形状。\n【坑】Excel 默认递归约 1000 层上限，大规模题改用 DP 表（MAKEARRAY）。",
+      "formula": "=LET(f,LAMBDA(n,IF(n<=1,1,n*f(n-1))),f(A2))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=LET(f,LAMBDA(n,IF(n<=1,1,n*f(n-1))),f(A2))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "日期"
+      ],
+      "notes": "",
+      "id": "golf-date-family",
+      "title": "骨架J 日期族（EDATE / EOMONTH / WORKDAY）",
+      "category": "golf",
+      "summary": "月末、N 个月后、工作日推进、年/月差，各有专用函数。",
+      "detail": "=EDATE(A2,1) 下月同日；=EOMONTH(A2,0) 月末；=WORKDAY(A2,10) 10 个工作日后；=DATEDIF(早,晚,\"y\") 整年差；=WEEKDAY(A2,2) 周一=1。\n【坑】EDATE/EOMONTH 遇到月末会「夹到」目标月末（1/31+1月=2/28）。",
+      "formula": "=TEXT(EOMONTH(A2,0),\"yyyy-mm-dd\")",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=TEXT(EOMONTH(A2,0),\"yyyy-mm-dd\")"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "转换",
+        "简化"
+      ],
+      "notes": "",
+      "id": "golf-coerce",
+      "title": "类型转换（-- / N / &\"\"）",
+      "category": "golf",
+      "summary": "文本转数值用双负号；数值转文本用 &\"\"；布尔转 0/1 也用 --。",
+      "detail": "【--A2】文本数字→数值，最通用且最短（3 字符）。\n【A2&\"\"】数值→文本。\n【--(x=y)】布尔数组→0/1 数组，配合 SUM 计数。\n【N(x)】只对单值有意义，golf 一般不用。\n【坑】前导零（如 \"007\"）转数值会丢零，需保留时用 TEXT。",
+      "formula": "=--A2",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=--A2"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "简化",
+        "参数"
+      ],
+      "notes": "",
+      "id": "golf-omit-args",
+      "title": "省略参数（省字符）",
+      "category": "golf",
+      "summary": "行参数省略默认 1；TAKE/DROP 省略表示「全取」。",
+      "detail": "【SEQUENCE(,n)】= 1 行 n 列。\n【TAKE(x,,-1)】取最后一列，不用写 ROWS(x)。\n【REDUCE(,x,...)】初始值省略为 0/空。\n【INDEX(x,)】取整行/整列时可省略行号。",
+      "formula": "=SEQUENCE(,5)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=SEQUENCE(,5)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "简化",
+        "数学"
+      ],
+      "notes": "",
+      "id": "golf-math-short",
+      "title": "数学写法缩写（^ / % / ^0.5）",
+      "category": "golf",
+      "summary": "幂用 ^，百分号是 /100 后缀，开方用 ^0.5。",
+      "detail": "=x^2 代替 POWER(x,2)；=x% 代替 x/100；=x^0.5 代替 SQRT(x)；=ISEVEN(x) 代替 MOD(x,2)=0；=QUOTIENT(x,10) 代替 INT(x/10)（正数时等价）。\n【坑】负数幂、浮点误差要留意。",
+      "formula": "=A2^0.5",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=A2^0.5"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "简化",
+        "数组"
+      ],
+      "notes": "",
+      "id": "golf-array-const",
+      "title": "数组构造（ROW / COLUMN / 常量数组）",
+      "category": "golf",
+      "summary": "生成 1..9 最短的办法不是 SEQUENCE，而是 ROW(1:9)。",
+      "detail": "=ROW(1:9) → 竖向 1..9；=COLUMN(A:Z) → 横向 1..26；=SEQUENCE(10)-1 → 0..9；固定集合直接写常量数组 {1;2;3}。\n【坑】ROW(1:9) 是「单元格区域」，在动态数组里会溢出，用 @ 取首值。",
+      "formula": "=ROW(1:9)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=ROW(1:9)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "简化",
+        "计数"
+      ],
+      "notes": "",
+      "id": "golf-filter-count",
+      "title": "条件计数（SUM + --）",
+      "category": "golf",
+      "summary": "单条件计数最短写法，比 COUNTIF 更短且支持多条件组合。",
+      "detail": "【单条件】=SUM(--(区域=条件))。\n【多条件】=SUM((A2:A10=B2)*(C2:C10=D2))，乘法即「与」。\n【替代】COUNTIF/COUNTIFS 更易读，golf 时用 SUM。\n【坑】条件区域有错误值时先 TOCOL(...,1) 或 IFERROR。",
+      "formula": "=SUM(--(A2:A10=B2))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=SUM(--(A2:A10=B2))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "TEXTJOIN",
+        "TEXTSPLIT"
+      ],
+      "notes": "",
+      "id": "golf-join-split",
+      "title": "文本连接与拆分（TEXTJOIN / ARRAYTOTEXT / TEXTSPLIT）",
+      "category": "golf",
+      "summary": "连接一列、按分隔符拆分，新版本各有一个专用函数。",
+      "detail": "=TEXTJOIN(\",\",TRUE,区) 连接并忽略空；=ARRAYTOTEXT(区) 逗号连接（自动加空格）；=TEXTSPLIT(s,\",\") 拆分；=TEXTSPLIT(s,{\",\",\";\"}) 多分隔符。\n【坑】TEXTJOIN 第 2 参数 TRUE=忽略空值。",
+      "formula": "=TEXTJOIN(\",\",TRUE,A2:A5)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=TEXTJOIN(\",\",TRUE,A2:A5)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "SCAN",
+        "前缀"
+      ],
+      "notes": "",
+      "id": "golf-scan-prefix",
+      "title": "前缀积 / 前缀和（SCAN）",
+      "category": "golf",
+      "summary": "连乘、累计、滚雪球，一行出全部中间结果。",
+      "detail": "【前缀和】=SCAN(,A2:A5,SUM)。\n【前缀积】=SCAN(1,A2:A5,LAMBDA(x,y,x*y))。\n【累计最大值】=SCAN(0,A2:A5,LAMBDA(x,y,MAX(x,y)))。\n【坑】SCAN 结果与源同尺寸，适合直接溢出到相邻列。",
+      "formula": "=SCAN(1,A2:A5,LAMBDA(x,y,x*y))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=SCAN(1,A2:A5,LAMBDA(x,y,x*y))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "TRIMMEAN",
+        "统计"
+      ],
+      "notes": "",
+      "id": "golf-trimmean",
+      "title": "去极值均值（TRIMMEAN）",
+      "category": "golf",
+      "summary": "去掉最高分与最低分后求平均，评委打分标准写法。",
+      "detail": "【公式】=TRIMMEAN(数据, 2/COUNT(数据)) 去掉首尾各 1 个。\n【等价】=(SUM(区)-MAX(区)-MIN(区))/(COUNT(区)-2)。\n【坑】TRIMMEAN 的百分比会自动向下取偶数个剔除点。",
+      "formula": "=TRIMMEAN(B2:J2,2/COUNT(B2:J2))",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=TRIMMEAN(B2:J2,2/COUNT(B2:J2))"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "SWITCH",
+        "CHOOSE"
+      ],
+      "notes": "",
+      "id": "golf-state-machine",
+      "title": "状态机 / 模拟（SWITCH / CHOOSE）",
+      "category": "golf",
+      "summary": "多分支状态转换用 SWITCH/CHOOSE，比嵌套 IF 短且清晰。",
+      "detail": "【SWITCH】=SWITCH(值,\"A\",1,\"B\",2,\"C\",3,\"其他\") —— 精确匹配。\n【CHOOSE】=CHOOSE(索引,值1,值2,值3) —— 索引 1..n。\n【模拟题】把每步可选动作拼成字符串数组，用 REDUCE 推进状态。\n【坑】SWITCH 最后一个参数是默认值。",
+      "formula": "=CHOOSE(状态,结果1,结果2,结果3)",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=CHOOSE(状态,结果1,结果2,结果3)"
+        }
+      ]
+    },
+    {
+      "compat": {
+        "excel": "Excel 365/2021+",
+        "wps": "WPS 新版",
+        "level": "both"
+      },
+      "level": "进阶",
+      "createdAt": "2026-12-13",
+      "updatedAt": "2026-12-13",
+      "tags": [
+        "Code Golf",
+        "EVALUATE",
+        "兼容性"
+      ],
+      "notes": "",
+      "id": "golf-evaluate-risk",
+      "title": "⚠️ 慎用 EVALUATE（WPS 专属）",
+      "category": "golf",
+      "summary": "把字符串当公式算，WPS 可用；Excel 365 没有，需 LAMBDA 递归替代。",
+      "detail": "【用途】模拟题里把「表达式树」拼成字符串后一次性求值。\n【风险】① 仅 WPS 与老版 Excel 支持；② 含用户输入时有注入风险；③ 部分版本需定义名称才能用。\n【替代】Excel 365 用 LAMBDA 递归对表达式做求值，或改写成纯数值计算。",
+      "formula": "=EVALUATE(\"1+2*3\")",
+      "params": [],
+      "version": "1.0.0",
+      "versions": [
+        {
+          "version": "1.0.0",
+          "date": "2026-12-13",
+          "type": "新增",
+          "summary": "Code Golf 专题",
+          "formula": "=EVALUATE(\"1+2*3\")"
         }
       ]
     }

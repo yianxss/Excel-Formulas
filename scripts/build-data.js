@@ -166,6 +166,7 @@ const categories = [
   { id: 'logic', name: '条件判断', icon: '🔀' },
   { id: 'array', name: '动态数组', icon: '⚡' },
   { id: 'clean', name: '数据清洗', icon: '🧹' },
+  { id: 'golf', name: 'Code Golf', icon: '🏌️' },
 ];
 
 const data = {
