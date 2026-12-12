@@ -171,7 +171,18 @@ git push -u origin master
 
 > Gitee 免费额度：1000 个仓库、单仓库 500MB、单文件 50MB，公式库通常只有几百 KB。
 
-### 方案 B：腾讯 EdgeOne Pages（免费静态托管，手机只读查询）
+### 方案 A：GitHub Pages（已上线，推荐）
+
+仓库已发布到 **<https://yianxss.github.io/Excel-Formulas/>**，手机/平板直接打开就能查：
+
+1. 仓库 Settings → **Pages** → Source 选 `Deploy from a branch`，分支 `main`、目录 `/ (root)`；
+2. 以后每次 `git push` 自动重建，约 1 分钟生效；
+3. 托管站是**只读**的（修改只存在访客浏览器 localStorage），编辑仍在电脑上「绑定文件」完成。
+
+> 自定义域名 `shareoffice.club` 的旧绑定已清空，不要填回，否则会把本站顶到 WordPress 域名下。
+> GitHub 免费账号的 Pages 只对 **public** 仓库开放，所以本仓库已设为公开。
+
+### 方案 B：腾讯 EdgeOne Pages（可选，中国大陆更快）
 
 Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages**，Gitee 只当数据仓库：
 
@@ -201,7 +212,8 @@ Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages*
 | `data/lambda-raw.tsv` | 原始三列数据（分类/名称/定义），便于改完重新生成 |
 | `scripts/build-data.js` | 生成脚本：TSV → JSON → 同步种子数据 |
 | `启动预览.bat` | 启动本地服务并打开浏览器 |
-| `同步到Gitee.bat` | 一键 add/commit/push |
+| `同步到Gitee.bat` | 一键 add/commit/push 到 Gitee |
+| `一键推送GitHub.bat` | 一键推到 GitHub（运行后粘贴仓库 SSH 地址） |
 | `README.md` | 本文档 |
 
 ---
