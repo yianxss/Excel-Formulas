@@ -211,7 +211,21 @@ Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages*
 
 ---
 
-## 七、文件说明
+## 七、绑定 DeepSeek（可选，AI 自动化）
+
+顶栏「🤖 AI」→ 粘贴 API Key（在 <https://platform.deepseek.com> 创建，`sk-` 开头）→「保存设置」。
+Key 只存在**本机浏览器 localStorage**，不写入仓库、不上传服务器；换电脑需重新填。
+
+- 详情页「✨ AI 解读」：让模型给出 一句话说明 / 详细说明 / 注意事项 / 参数标签，可「应用到这条公式」再保存；
+- 编辑对话框「✨ 用 AI 补全说明」：按当前公式批量填充说明字段（只填空缺参数，不覆盖已有参数）；
+- 后续自动化：页面已暴露全局 `aiChat(messages, opts)`，控制台或脚本可直接调用，`opts.json = true` 时要求模型输出 JSON；
+- 模型：`deepseek-chat`（快、便宜）或 `deepseek-reasoner`（推理更强）；Base URL 默认 `https://api.deepseek.com`，该接口已开放浏览器跨域，无需后端代理。
+
+> 也可用于批量生成说明：打开控制台，`for (const f of state.data.formulas) { ... }` 逐条调 `aiChat`，拿到 JSON 后写回 `f` 并 `persist()`。
+
+---
+
+## 八、文件说明
 
 | 文件 | 作用 |
 | --- | --- |
@@ -227,7 +241,7 @@ Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages*
 
 ---
 
-## 八、常见问题
+## 九、常见问题
 
 **Q：换浏览器/清缓存后数据没了？**
 A：localStorage 与浏览器绑定。绑定文件后每次保存都会写回 `data/formulas.json`；建议每周「导出」备份，或在 Gitee 提交。多个来源并存时按 `updatedAt` 取较新的那份。
@@ -249,7 +263,7 @@ A：详情页底部「🗑 删除」，二次确认；删除后保存并同步�
 
 ---
 
-## 九、后续可扩展
+## 十、后续可扩展
 
 - 收藏/常用置顶、按项目分组
 - 公式示例截图与「一键在 Excel 中试算」

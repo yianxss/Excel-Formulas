@@ -250,6 +250,14 @@
 .xl-scope{display:flex;gap:16px;padding:2px 0}
 .radio{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer}
 #excel-preview{max-height:220px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.6;white-space:pre;color:#1f2937;margin:0}
+.ai-fill-row{display:flex;align-items:center;gap:10px;margin:2px 0 6px}
+.ai-fill-row .tip{margin:0}
+#ai-result-body{font-size:13.5px;line-height:1.75;color:#3b0764;background:#f5f3ff;border:1px solid #ddd6fe;border-radius:10px;padding:14px 16px;min-height:80px}
+#ai-result-body b{color:#5b21b6}
+#ai-result-body .ai-notes{color:#9a3412}
+#ai-result-body .ai-err{color:#b91c1c}
+#ai-result-body .ai-loading{color:#6d28d9}
+#ai-test-result{min-height:18px;color:#475569}
 </style>
 </head>
 <body>
@@ -272,6 +280,7 @@
     <button id="btn-import-url" title="从 Gitee / GitHub 上的 JSON 直链合并导入（多电脑同步）">☁️ 链接</button>
     <button id="btn-export-afe" title="导出为 Excel Labs 高级公式环境模块（.lambdapy）">🧬 AFE</button>
     <button id="btn-excel" title="一键同步到 Excel：复制表格 + 注册宏，自动写入名称管理器">🧪 Excel</button>
+    <button id="btn-ai" title="绑定 DeepSeek：AI 生成说明、解读公式，后续可自动化调用">🤖 AI</button>
     <button id="btn-save" title="保存到已绑定的数据文件">💾 保存</button>
     <button id="btn-new" class="primary">+ 新建公式</button>
   </div>
@@ -343,6 +352,10 @@
       <label>注意事项</label>
       <textarea id="f-notes" rows="2" placeholder="常见坑、兼容性、版本要求"></textarea>
     </div>
+    <div class="ai-fill-row">
+      <button id="btn-ai-fill" type="button">✨ 用 AI 补全说明</button>
+      <span class="tip">根据公式生成一句话说明、详细说明、注意事项和参数标签，生成后请检查</span>
+    </div>
     <div class="row3">
       <div class="field">
         <label>Excel 版本</label>
@@ -405,6 +418,45 @@
   <div class="dlg-foot">
     <button onclick="closeBulk()">取消</button>
     <button class="primary" onclick="doBulkImport()">导入</button>
+  </div>
+</dialog>
+
+<dialog id="ai-dialog">
+  <div class="dlg-head">
+    <h2>🤖 绑定 DeepSeek</h2>
+    <button class="dlg-close" onclick="closeAiDlg()">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="tip">Key 只保存在本机浏览器 localStorage，不写入仓库、不上传服务器。浏览器直连 <code>api.deepseek.com</code>（该接口已开放跨域）。</div>
+    <div class="field"><label>API Key</label><input id="ai-key" type="password" placeholder="sk-..." autocomplete="off"></div>
+    <div class="row2">
+      <div class="field"><label>模型</label>
+        <select id="ai-model">
+          <option value="deepseek-chat">deepseek-chat（快、便宜）</option>
+          <option value="deepseek-reasoner">deepseek-reasoner（推理更强）</option>
+        </select>
+      </div>
+      <div class="field"><label>Base URL</label><input id="ai-base" placeholder="https://api.deepseek.com"></div>
+    </div>
+    <div id="ai-test-result" class="tip"></div>
+  </div>
+  <div class="dlg-foot">
+    <button onclick="testAi()">🔌 测试连接</button>
+    <button onclick="clearAi()">清除本地 Key</button>
+    <button class="primary" onclick="saveAi()">保存设置</button>
+    <button onclick="closeAiDlg()">关闭</button>
+  </div>
+</dialog>
+
+<dialog id="ai-result-dialog">
+  <div class="dlg-head">
+    <h2>🤖 DeepSeek 解读</h2>
+    <button class="dlg-close" onclick="closeAiResult()">×</button>
+  </div>
+  <div class="dlg-body"><div id="ai-result-body"></div></div>
+  <div class="dlg-foot">
+    <button class="primary" onclick="aiApplyResult()">应用到这条公式</button>
+    <button onclick="closeAiResult()">关闭</button>
   </div>
 </dialog>
 
@@ -797,6 +849,8 @@ async function init() {
   $('#btn-import').onclick = () => $('#file-import').click();
   $('#btn-bulk').onclick = openBulk;
 $('#btn-excel').onclick = openExcelDlg;
+$('#btn-ai').onclick = openAiDlg;
+updateAiBtn();
 document.querySelectorAll('input[name="xl-scope"]').forEach((el) => {
   el.onchange = () => { xlScope = el.value; renderExcelPreview(); };
 });
@@ -804,6 +858,7 @@ document.querySelectorAll('input[name="xl-scope"]').forEach((el) => {
   $('#btn-export').onclick = exportJson;
 $('#btn-import-url').onclick = importFromUrl;
 $('#btn-export-afe').onclick = exportAfe;
+$('#btn-ai-fill').onclick = aiFillEdit;
   $('#btn-new').onclick = () => openEdit(null);
 }
 
@@ -1152,6 +1207,7 @@ function renderDetail() {
     <div class="detail-actions">
       <button id="btn-edit-f">✏️ 编辑公式</button>
       <button id="btn-dup-f">📄 复制为新公式</button>
+      <button id="btn-ai-explain" title="用 DeepSeek 解读这条公式并给出说明/参数提示">✨ AI 解读</button>
       <button class="danger" id="btn-del-f">🗑 删除</button>
     </div>`;
 
@@ -1192,6 +1248,8 @@ function renderDetail() {
   });
 
   $('#btn-edit-f').onclick = () => openEdit(f.id);
+  const aiBtn = $('#btn-ai-explain');
+  if (aiBtn) aiBtn.onclick = aiExplain;
   $('#btn-dup-f').onclick = () => duplicateFormula(f);
   $('#btn-del-f').onclick = () => deleteFormula(f.id);
 }
@@ -1335,6 +1393,180 @@ function closeEdit() {
 
 /* ---------- 批量导入 ---------- */
 let xlScope = 'filtered';
+/* ---------- DeepSeek AI ---------- */
+const AI_CFG_KEY = 'xl-ai-config';
+function aiCfg() {
+  try { return JSON.parse(localStorage.getItem(AI_CFG_KEY) || '{}'); } catch (e) { return {}; }
+}
+function aiSaveCfg(c) { localStorage.setItem(AI_CFG_KEY, JSON.stringify(c)); updateAiBtn(); }
+function aiReady() { return !!(aiCfg().key); }
+function updateAiBtn() {
+  const b = $('#btn-ai');
+  if (b) b.textContent = aiReady() ? '🤖 AI·已连接' : '🤖 AI';
+}
+function openAiDlg() {
+  const c = aiCfg();
+  $('#ai-key').value = c.key || '';
+  $('#ai-model').value = c.model || 'deepseek-chat';
+  $('#ai-base').value = c.base || 'https://api.deepseek.com';
+  $('#ai-test-result').textContent = '';
+  $('#ai-dialog').showModal();
+}
+function closeAiDlg() { $('#ai-dialog').close(); }
+function saveAi() {
+  const key = $('#ai-key').value.trim();
+  if (!key) return toast('请填写 API Key');
+  aiSaveCfg({ key, model: $('#ai-model').value, base: $('#ai-base').value.trim() || 'https://api.deepseek.com' });
+  toast('已保存，AI 功能可用');
+  closeAiDlg();
+}
+function clearAi() {
+  localStorage.removeItem(AI_CFG_KEY);
+  $('#ai-key').value = '';
+  updateAiBtn();
+  toast('已清除本机 Key');
+}
+async function aiChat(messages, opts) {
+  opts = opts || {};
+  const c = aiCfg();
+  if (!c.key) throw new Error('尚未绑定 DeepSeek：点顶栏 🤖 AI 填写 API Key');
+  const base = (c.base || 'https://api.deepseek.com').replace(/\/+$/, '');
+  const body = {
+    model: opts.model || c.model || 'deepseek-chat',
+    messages,
+    temperature: opts.temperature === undefined ? 0.3 : opts.temperature,
+    max_tokens: opts.max_tokens || 1500
+  };
+  if (opts.json) body.response_format = { type: 'json_object' };
+  const res = await fetch(base + '/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + c.key },
+    body: JSON.stringify(body)
+  });
+  if (!res.ok) {
+    let msg = 'HTTP ' + res.status;
+    try { const j = await res.json(); msg += '：' + ((j.error && j.error.message) || JSON.stringify(j)); } catch (e) {}
+    throw new Error(msg);
+  }
+  const j = await res.json();
+  return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+}
+async function testAi() {
+  const el = $('#ai-test-result');
+  const key = $('#ai-key').value.trim();
+  if (!key) { el.textContent = '请先填写 API Key'; return; }
+  el.textContent = '测试中…';
+  const old = aiCfg();
+  aiSaveCfg({ key, model: $('#ai-model').value, base: $('#ai-base').value.trim() || 'https://api.deepseek.com' });
+  try {
+    const t = await aiChat([{ role: 'user', content: '只回复两个字：可用' }], { max_tokens: 20, temperature: 0 });
+    el.textContent = '✅ 连接成功，返回：' + t;
+  } catch (e) {
+    el.textContent = '❌ ' + e.message;
+    aiSaveCfg(old);
+    updateAiBtn();
+  }
+}
+function aiPrompt(f) {
+  const kind = f.definition ? '自定义函数定义（LAMBDA）' : '公式模板（用 {{参数名}} 标参数）';
+  return '你是 Excel 公式助手。下面是公式的' + kind + '：\n' + (f.definition || f.formula || '') +
+    '\n\n请只输出 JSON 对象，不要代码块，格式：' +
+    '{"summary":"一句话说明","detail":"详细说明，2-4句","notes":"使用注意事项","params":[{"name":"参数名","label":"中文标签","eg":"示例值"}]}';
+}
+function aiParseJson(txt) {
+  let t = String(txt || '').trim();
+  const m = t.match(/```(?:json)?\s*([\s\S]*?)```/);
+  if (m) t = m[1].trim();
+  const i = t.indexOf('{'), j = t.lastIndexOf('}');
+  if (i >= 0 && j > i) t = t.slice(i, j + 1);
+  return JSON.parse(t);
+}
+function aiOpenResult(html) {
+  $('#ai-result-body').innerHTML = html;
+  $('#ai-result-dialog').showModal();
+}
+function closeAiResult() { $('#ai-result-dialog').close(); }
+async function aiExplain() {
+  const f = state.data.formulas.find((x) => x.id === state.selectedId);
+  if (!f) return;
+  if (!aiReady()) return openAiDlg();
+  aiOpenResult('<div class="ai-loading">✨ 正在分析，请稍候…</div>');
+  try {
+    const txt = await aiChat([{ role: 'user', content: aiPrompt(f) }], { json: true });
+    const r = aiParseJson(txt);
+    const parts = [];
+    if (r.summary) parts.push('<b>' + esc(r.summary) + '</b>');
+    if (r.detail) parts.push(esc(r.detail).replace(/\n/g, '<br>'));
+    if (r.notes) parts.push('<span class="ai-notes">⚠️ ' + esc(r.notes) + '</span>');
+    if (r.params && r.params.length) parts.push('参数：' + r.params.map((p) => esc(p.label || '') + '（' + esc(p.name || '') + '）').join('、'));
+    window._aiResult = r;
+    aiOpenResult(parts.join('<br>') || '（模型未返回可用内容）');
+  } catch (e) {
+    window._aiResult = null;
+    aiOpenResult('<div class="ai-err">❌ ' + esc(e.message) + '</div>');
+  }
+}
+function aiApplyResult() {
+  const f = state.data.formulas.find((x) => x.id === state.selectedId);
+  const r = window._aiResult;
+  if (!f || !r) return toast('没有可应用的内容');
+  if (r.summary) f.summary = r.summary;
+  if (r.detail) f.detail = r.detail;
+  if (r.notes) f.notes = r.notes;
+  if (Array.isArray(r.params)) {
+    r.params.forEach((p) => {
+      if (!p || !p.name) return;
+      const hit = f.params.find((x) => x.name === p.name);
+      if (hit) {
+        if (p.label) hit.label = p.label;
+        if (p.eg) hit.eg = p.eg;
+      } else if ((f.formula || '').includes('{{' + p.name + '}}')) {
+        f.params.push({ name: p.name, label: p.label || p.name, eg: p.eg || '' });
+      }
+    });
+  }
+  f.updatedAt = today();
+  persist();
+  renderList();
+  renderDetail(f);
+  closeAiResult();
+  toast('已写入，记得点 💾 保存');
+}
+async function aiFillEdit() {
+  const formula = $('#f-formula').value.trim();
+  const definition = ($('#f-definition') && $('#f-definition').value || '').trim();
+  if (!formula && !definition) return toast('先填写调用模板或函数定义');
+  if (!aiReady()) return openAiDlg();
+  const btn = $('#btn-ai-fill');
+  const old = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = '✨ 生成中…';
+  try {
+    const txt = await aiChat([{ role: 'user', content: aiPrompt({ formula, definition }) }], { json: true });
+    const r = aiParseJson(txt);
+    if (r.summary) $('#f-summary').value = r.summary;
+    if (r.detail) $('#f-detail').value = r.detail;
+    if (r.notes) $('#f-notes').value = r.notes;
+    if (Array.isArray(r.params) && r.params.length) {
+      const src = definition || formula;
+      const have = new Set();
+      $$('#param-editor .param-row .p-name').forEach((n) => { if (n.value.trim()) have.add(n.value.trim()); });
+      r.params.forEach((p) => {
+        if (!p || !p.name || have.has(p.name)) return;
+        if (!src.includes('{{' + p.name + '}}')) return;
+        addParamRow({ name: p.name, label: p.label || p.name, eg: p.eg || '' });
+        have.add(p.name);
+      });
+    }
+    toast('已生成，请检查后保存');
+  } catch (e) {
+    toast('生成失败：' + e.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = old;
+  }
+}
+
 function openExcelDlg() {
   $('#excel-dialog').showModal();
   renderExcelPreview();
