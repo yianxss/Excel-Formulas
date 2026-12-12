@@ -1,3 +1,6 @@
-.act.html
+.act*.html
 .check.html
+.test-*.html
+.shots/
 .edge*/
+.edge_*/

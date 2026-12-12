@@ -245,6 +245,11 @@
     dialog{width:96vw}
     .dlg-body{padding:14px}
   }
+.excel-steps{display:flex;flex-direction:column;gap:4px;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px 12px;font-size:12.5px;color:#334155;line-height:1.6}
+.excel-steps code{background:#eef2f7;padding:1px 5px;border-radius:4px;font-family:var(--mono);font-size:12px}
+.xl-scope{display:flex;gap:16px;padding:2px 0}
+.radio{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:#334155;cursor:pointer}
+#excel-preview{max-height:220px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;line-height:1.6;white-space:pre;color:#1f2937;margin:0}
 </style>
 </head>
 <body>
@@ -266,6 +271,7 @@
     <button id="btn-export" title="导出为 JSON 文件">⬇️ 导出</button>
     <button id="btn-import-url" title="从 Gitee / GitHub 上的 JSON 直链合并导入（多电脑同步）">☁️ 链接</button>
     <button id="btn-export-afe" title="导出为 Excel Labs 高级公式环境模块（.lambdapy）">🧬 AFE</button>
+    <button id="btn-excel" title="一键同步到 Excel：复制表格 + 注册宏，自动写入名称管理器">🧪 Excel</button>
     <button id="btn-save" title="保存到已绑定的数据文件">💾 保存</button>
     <button id="btn-new" class="primary">+ 新建公式</button>
   </div>
@@ -399,6 +405,36 @@
   <div class="dlg-foot">
     <button onclick="closeBulk()">取消</button>
     <button class="primary" onclick="doBulkImport()">导入</button>
+  </div>
+</dialog>
+
+<dialog id="excel-dialog">
+  <div class="dlg-head">
+    <h2>🧪 同步到 Excel 测试</h2>
+    <button class="dlg-close" onclick="closeExcelDlg()">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="excel-steps">
+      <b>三步测试：</b>
+      <span>① 点「复制表格」→ 粘到 Excel 任意单元格（A1 起）</span>
+      <span>② 点「复制注册宏」→ <code>Alt+F11</code> → 插入模块 → 粘贴 → <code>F5</code></span>
+      <span>③ 回到表格，在任意单元格输入 <code>=Z.身份证.统一18位(A2)</code> 即可测试</span>
+    </div>
+    <div class="field">
+      <label>导出范围</label>
+      <div class="xl-scope">
+        <label class="radio"><input type="radio" name="xl-scope" value="filtered" checked> 当前筛选结果</label>
+        <label class="radio"><input type="radio" name="xl-scope" value="all"> 全部 LAMBDA 公式</label>
+      </div>
+    </div>
+    <pre id="excel-preview" class="mono"></pre>
+    <div class="tip">表格列为 分类 / 函数名称 / 定义 / 调用示例；宏按 B 列名称和 C 列定义批量注册到「名称管理器」，同名会先删除再重建，可反复运行。</div>
+  </div>
+  <div class="dlg-foot">
+    <button onclick="copyExcelTSV()">📋 复制表格</button>
+    <button onclick="downloadExcelTSV()">⬇️ 下载 TSV</button>
+    <button class="primary" onclick="copyRegisterVBA()">📋 复制注册宏</button>
+    <button onclick="closeExcelDlg()">关闭</button>
   </div>
 </dialog>
 
@@ -760,6 +796,10 @@ async function init() {
   $('#btn-bind').onclick = bindFile;
   $('#btn-import').onclick = () => $('#file-import').click();
   $('#btn-bulk').onclick = openBulk;
+$('#btn-excel').onclick = openExcelDlg;
+document.querySelectorAll('input[name="xl-scope"]').forEach((el) => {
+  el.onchange = () => { xlScope = el.value; renderExcelPreview(); };
+});
   $('#bulk-text').addEventListener('input', previewBulk);
   $('#btn-export').onclick = exportJson;
 $('#btn-import-url').onclick = importFromUrl;
@@ -1294,6 +1334,67 @@ function closeEdit() {
 }
 
 /* ---------- 批量导入 ---------- */
+let xlScope = 'filtered';
+function openExcelDlg() {
+  $('#excel-dialog').showModal();
+  renderExcelPreview();
+}
+function closeExcelDlg() { $('#excel-dialog').close(); }
+function excelRows() {
+  const pool = state.data.formulas.filter((f) => f.definition && f.definition.trim());
+  const list = xlScope === 'all' ? pool : getFiltered().filter((f) => f.definition && f.definition.trim());
+  return list.map((f) => [catName(f.category), f.title, f.definition, f.formula || '']);
+}
+function buildExcelTSV() {
+  const rows = excelRows();
+  return [['分类', '函数名称', '定义', '调用示例']].concat(rows).map((r) => r.join('\t')).join('\n');
+}
+function renderExcelPreview() {
+  const tsv = buildExcelTSV();
+  const lines = tsv.split('\n');
+  const more = lines.length > 9 ? '\n…（共 ' + (lines.length - 1) + ' 条）' : '';
+  $('#excel-preview').textContent = lines.slice(0, 9).join('\n') + more;
+}
+async function copyExcelTSV() {
+  await copyText(buildExcelTSV());
+  toast('已复制 ' + excelRows().length + ' 条表格，粘到 Excel 任意单元格');
+}
+function downloadExcelTSV() {
+  const blob = new Blob(['\ufeff' + buildExcelTSV()], { type: 'text/tab-separated-values;charset=utf-8' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = '公式库-' + new Date().toISOString().slice(0, 10) + '.tsv';
+  document.body.appendChild(a); a.click(); a.remove();
+  URL.revokeObjectURL(a.href);
+}
+function buildRegisterVBA() {
+  return [
+    "Sub 一键注册公式库名称()",
+    "    ' 用法：先把导出的表格粘贴到当前工作表 A1，再运行本宏",
+    "    Dim ws As Worksheet, r As Long, nm As String, def As String, cnt As Long",
+    "    Set ws = ActiveSheet",
+    "    If Trim(ws.Range(\"A1\").Value) = \"分类\" Then r = 2 Else r = 1",
+    "    Do While Trim(ws.Cells(r, 2).Value) <> \"\"",
+    "        nm = Trim(ws.Cells(r, 2).Value)",
+    "        def = Trim(ws.Cells(r, 3).Value)",
+    "        If Left(def, 1) = \"=\" Then def = Mid(def, 2)",
+    "        On Error Resume Next",
+    "        ThisWorkbook.Names(nm).Delete",
+    "        On Error GoTo 0",
+    "        ThisWorkbook.Names.Add Name:=nm, RefersTo:=\"=\" & def",
+    "        cnt = cnt + 1",
+    "        r = r + 1",
+    "    Loop",
+    "    MsgBox \"已注册 \" & cnt & \" 个名称，可在任意单元格用  =名称(参数)  测试。\", vbInformation",
+    "End Sub",
+    ""
+  ].join('\n');
+}
+async function copyRegisterVBA() {
+  await copyText(buildRegisterVBA());
+  toast('已复制注册宏，Excel 里 Alt+F11 粘贴运行');
+}
+
 function openBulk() {
   $('#bulk-text').value = '';
   $('#bulk-preview').textContent = '';

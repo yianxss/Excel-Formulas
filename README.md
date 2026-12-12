@@ -182,6 +182,14 @@ git push -u origin master
 > 自定义域名 `shareoffice.club` 的旧绑定已清空，不要填回，否则会把本站顶到 WordPress 域名下。
 > GitHub 免费账号的 Pages 只对 **public** 仓库开放，所以本仓库已设为公开。
 
+#### 日常更新（改完公式后）
+
+1. 页面里改完点「💾 保存」（已「绑定文件」时会直接写回 `data/formulas.json`）；
+2. 双击 **`同步到GitHub.bat`**：自动 `git add -A` → 提交（提交信息自动带时间与改动文件数）→ 推送到 GitHub；
+3. 约 1 分钟后线上自动更新：<https://yianxss.github.io/Excel-Formulas/>。
+
+首次推送或换仓库时用 `一键推送GitHub.bat`（会先重置 origin 再推）。
+
 ### 方案 B：腾讯 EdgeOne Pages（可选，中国大陆更快）
 
 Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages**，Gitee 只当数据仓库：
@@ -213,7 +221,8 @@ Gitee Pages 已于 2024 年 5 月下线，所以**网页托管走 EdgeOne Pages*
 | `scripts/build-data.js` | 生成脚本：TSV → JSON → 同步种子数据 |
 | `启动预览.bat` | 启动本地服务并打开浏览器 |
 | `同步到Gitee.bat` | 一键 add/commit/push 到 Gitee |
-| `一键推送GitHub.bat` | 一键推到 GitHub（运行后粘贴仓库 SSH 地址） |
+| `一键推送GitHub.bat` | 首次推送/换仓库：重置 origin 并推送 |
+| `同步到GitHub.bat` | 日常一键提交 + 推送（提交信息自动生成） |
 | `README.md` | 本文档 |
 
 ---
