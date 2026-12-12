@@ -1,0 +1,1747 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel 公式库</title>
+<style>
+  :root{
+    --green:#217346; --green-dark:#185c37; --green-light:#e8f2ec;
+    --bg:#f4f6f8; --panel:#ffffff; --border:#e2e6ea; --text:#1f2329;
+    --muted:#6b7280; --code-bg:#f7f9fa; --warn:#b45309; --warn-bg:#fff7e6;
+    --blue:#1d4ed8; --blue-bg:#eef2ff; --red:#b91c1c; --red-bg:#fef2f2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft YaHei","PingFang SC",sans-serif;
+    background:var(--bg); color:var(--text); font-size:14px; line-height:1.55;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  button{font-family:inherit;font-size:13px;cursor:pointer;border:1px solid var(--border);
+    background:#fff;border-radius:6px;padding:6px 12px;color:var(--text);transition:.15s}
+  button:hover{border-color:#c9d1d9;background:#f8fafb}
+  button.primary{background:var(--green);border-color:var(--green);color:#fff}
+  button.primary:hover{background:var(--green-dark)}
+  button.danger{color:var(--red);border-color:#f3c9c9}
+  button.danger:hover{background:var(--red-bg)}
+  button:disabled{opacity:.45;cursor:not-allowed}
+  input,textarea,select{font-family:inherit;font-size:13px;border:1px solid var(--border);
+    border-radius:6px;padding:7px 10px;color:var(--text);background:#fff;outline:none;width:100%}
+  input:focus,textarea:focus,select:focus{border-color:var(--green);box-shadow:0 0 0 3px rgba(33,115,70,.1)}
+  textarea{resize:vertical;line-height:1.6}
+  code,pre,.mono{font-family:"Cascadia Code",Consolas,"Courier New",monospace}
+
+  /* ---------- 顶栏 ---------- */
+  .topbar{display:flex;align-items:center;gap:14px;padding:0 18px;height:58px;
+    background:var(--panel);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10}
+  .brand{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:700;white-space:nowrap}
+  .brand .logo{width:28px;height:28px;border-radius:7px;background:var(--green);color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:15px}
+  .brand .badge{font-size:11px;font-weight:600;color:var(--green);background:var(--green-light);
+    padding:1px 8px;border-radius:10px}
+  .search-box{flex:1;max-width:520px;position:relative}
+  .search-box input{padding-left:32px;height:36px;background:var(--bg);border-color:transparent}
+  .search-box input:focus{background:#fff;border-color:var(--green)}
+  .search-box::before{content:"🔍";position:absolute;left:10px;top:50%;transform:translateY(-50%);font-size:13px;opacity:.6}
+  .top-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .file-state{font-size:12px;color:var(--muted);white-space:nowrap}
+  .file-state.bound{color:var(--green);font-weight:600}
+  .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#c2c8d0;margin-right:5px;vertical-align:1px}
+  .dot.ok{background:#22a06b}.dot.dirty{background:#e0a01a}
+
+  /* ---------- 主体三栏 ---------- */
+  main{display:grid;grid-template-columns:208px 392px minmax(0,1fr);flex:1;min-height:0}
+  .sidebar{background:var(--panel);border-right:1px solid var(--border);overflow-y:auto;padding:14px 12px}
+  .side-title{font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.08em;
+    text-transform:uppercase;margin:16px 4px 8px}
+  .side-title:first-child{margin-top:0}
+  .cat-item{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:7px;
+    cursor:pointer;color:#374151;user-select:none}
+  .cat-item:hover{background:#f3f5f7}
+  .cat-item.active{background:var(--green-light);color:var(--green-dark);font-weight:600}
+  .cat-item .cnt{margin-left:auto;font-size:11px;color:var(--muted)}
+  .cat-item.active .cnt{color:var(--green)}
+  .tag-cloud{display:flex;flex-wrap:wrap;gap:6px}
+  .tag-chip{font-size:11px;padding:3px 9px;border-radius:12px;background:#f0f2f5;color:#4b5563;
+    cursor:pointer;border:1px solid transparent;user-select:none}
+  .tag-chip:hover{background:#e6e9ed}
+  .tag-chip.active{background:var(--green);color:#fff}
+  .side-hint{font-size:11px;color:#9aa1aa;margin-top:18px;line-height:1.7;padding:0 4px}
+
+  /* ---------- 列表 ---------- */
+  .list-panel{background:var(--bg);overflow-y:auto;padding:14px;border-right:1px solid var(--border)}
+  .list-meta{font-size:12px;color:var(--muted);margin:0 4px 10px;display:flex;align-items:center;gap:8px}
+  .list-meta b{color:var(--text)}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;
+    padding:12px 14px;margin-bottom:9px;cursor:pointer;transition:.15s;position:relative}
+  .card:hover{border-color:#c3d6c9;box-shadow:0 2px 8px rgba(20,50,30,.06)}
+  .card.active{border-color:var(--green);box-shadow:0 0 0 2px rgba(33,115,70,.14)}
+  .card-top{display:flex;align-items:flex-start;gap:8px}
+  .card-title{font-weight:600;font-size:14px;flex:1;line-height:1.4}
+  .ver{font-size:10px;font-weight:600;color:#8a919b;background:#f2f4f6;
+    padding:1px 6px;border-radius:8px;white-space:nowrap;margin-top:2px}
+  .card-sum{font-size:12px;color:#5b6270;margin-top:5px;
+    display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .card-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+  .mini-tag{font-size:10.5px;color:#4b5563;background:#f2f4f6;padding:1px 7px;border-radius:4px}
+  .card-foot{display:flex;justify-content:space-between;align-items:center;
+    margin-top:9px;padding-top:8px;border-top:1px dashed #eef0f2;font-size:11px;color:#8a919b}
+  .compat-badge{font-size:10.5px;padding:1px 7px;border-radius:4px;background:var(--green-light);color:var(--green-dark)}
+  .compat-badge.excel{background:var(--blue-bg);color:var(--blue)}
+  .compat-badge.wps{background:#fff3e0;color:#c2410c}
+  .empty{text-align:center;color:#9aa1aa;padding:60px 20px;font-size:13px;line-height:2}
+
+  /* ---------- 详情 ---------- */
+  .detail-panel{overflow-y:auto;background:var(--panel);padding:22px 26px 40px}
+  .detail-head h1{font-size:21px;line-height:1.35;margin-bottom:8px}
+  .detail-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:14px}
+  .cat-pill{font-size:12px;color:var(--green-dark);background:var(--green-light);padding:2px 10px;border-radius:12px}
+  .detail-desc{color:#4b5563;font-size:13.5px;margin-bottom:16px}
+  .section{margin-top:22px}
+  .section-title{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.06em;
+    text-transform:uppercase;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+  .section-title::after{content:"";flex:1;height:1px;background:var(--border)}
+
+  .formula-box{background:var(--code-bg);border:1px solid var(--border);border-radius:9px;position:relative}
+  .formula-code{padding:14px 16px;font-size:13.5px;line-height:1.8;word-break:break-all;
+    white-space:pre-wrap;color:#0f3620}
+  .formula-code .ph{background:#ffe9a8;color:#7a4b00;border-radius:3px;padding:0 2px;font-weight:600}
+  .copy-btn{position:absolute;top:8px;right:8px;font-size:11.5px;padding:3px 10px;
+    background:#fff;border:1px solid var(--border);border-radius:5px}
+  .copy-btn:hover{background:var(--green-light);border-color:var(--green);color:var(--green-dark)}
+
+  .param-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 14px}
+  .param-item label{display:block;font-size:12px;color:#4b5563;margin-bottom:4px}
+  .param-item label b{color:var(--green-dark);font-weight:600}
+  .param-item .hint{font-size:11px;color:#9aa1aa;margin-top:3px}
+  .preview-box{margin-top:12px;background:#f2faf5;border:1px dashed #9cc4ac;border-radius:9px;padding:12px 14px}
+  .preview-label{font-size:11px;font-weight:700;color:var(--green);letter-spacing:.05em;margin-bottom:6px}
+  .preview-code{font-size:13.5px;line-height:1.75;word-break:break-all;white-space:pre-wrap;color:#0f3620}
+
+  .notes-box{background:var(--warn-bg);border-left:3px solid #f0b429;border-radius:0 8px 8px 0;
+    padding:11px 14px;font-size:12.5px;color:#6b4a00;line-height:1.75}
+  .detail-body{font-size:13px;color:#374151;line-height:1.8}
+
+  /* 版本时间线 */
+  .ver-list{position:relative;padding-left:18px}
+  .ver-list::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:2px;background:#e8ebee}
+  .ver-item{position:relative;padding:9px 12px;margin-bottom:8px;border:1px solid var(--border);
+    border-radius:8px;background:#fff;cursor:pointer;transition:.15s}
+  .ver-item:hover{border-color:#c3d6c9;background:#fbfdfc}
+  .ver-item.active{border-color:var(--green);background:var(--green-light)}
+  .ver-item::before{content:"";position:absolute;left:-18px;top:16px;width:9px;height:9px;
+    border-radius:50%;background:#cbd2d9;border:2px solid #fff}
+  .ver-item.latest::before{background:var(--green)}
+  .ver-item.latest{border-color:#b7d6c4}
+  .ver-row1{display:flex;align-items:center;gap:8px;font-size:12.5px}
+  .ver-num{font-weight:700;font-family:Consolas,monospace;color:#1f2329}
+  .ver-type{font-size:10px;padding:0 6px;border-radius:4px;font-weight:600}
+  .ver-type.修复{background:var(--red-bg);color:var(--red)}
+  .ver-type.升级{background:var(--blue-bg);color:var(--blue)}
+  .ver-type.新增{background:var(--green-light);color:var(--green-dark)}
+  .ver-type.适配{background:#f3e8ff;color:#7e22ce}
+  .ver-date{color:#9aa1aa;font-size:11px;margin-left:auto}
+  .ver-summary{font-size:12px;color:#5b6270;margin-top:4px}
+
+  .diff-box{margin-top:10px;background:var(--code-bg);border:1px solid var(--border);
+    border-radius:9px;padding:12px 14px;font-size:12.5px;line-height:1.9;word-break:break-all;white-space:pre-wrap}
+  .diff-add{background:#b7ecc8;color:#065f2b;border-radius:2px;padding:0 1px}
+  .diff-del{background:#f9c9c9;color:#8f1d1d;text-decoration:line-through;border-radius:2px;padding:0 1px}
+  .diff-same{color:#374151}
+
+  /* ---------- 函数定义（LAMBDA） ---------- */
+  .def-box{position:relative;background:var(--code-bg);border:1px solid var(--border);border-radius:9px;
+    max-height:340px;overflow:auto}
+  .def-box.expanded{max-height:none}
+  .def-code{padding:12px 14px;font-family:Consolas,"JetBrains Mono","Courier New",monospace;
+    font-size:12.5px;line-height:1.85;white-space:pre-wrap;overflow-wrap:anywhere;tab-size:2;color:#1f2937}
+  .def-code .fl{display:block;min-height:1.85em}
+  .def-bar{display:flex;align-items:center;gap:8px;margin-bottom:8px;flex-wrap:wrap}
+  .def-bar .spacer{flex:1}
+  .def-bar .mini-btn{font-size:11px;padding:3px 10px;background:#fff;border:1px solid var(--border);
+    border-radius:5px;color:#4b5563}
+  .def-bar .mini-btn:hover{background:var(--green-light);border-color:var(--green);color:var(--green-dark)}
+  .def-stat{font-size:11px;color:#9aa1aa}
+  .tk-fn{color:#1a73e8;font-weight:600}
+  .tk-str{color:#b3261e}
+  .tk-num{color:#1d4ed8}
+  .tk-ref{color:#0f766e;font-weight:600}
+  .tk-op{color:#6b7280}
+  .tk-brk{color:#9ca3af}
+  .tk-id{color:#1f2937}
+  .tk-txt{color:#6b7280}
+  .lambda-badge{font-size:9.5px;font-weight:700;color:#6d28d9;background:#ede9fe;
+    border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:1px}
+
+  /* 行级 diff */
+  .diff-lines{font-family:Consolas,"JetBrains Mono",monospace;font-size:12px;line-height:1.7;
+    white-space:pre-wrap;word-break:break-all;padding:10px 12px;max-height:420px;overflow:auto;position:relative}
+  .diff-line{display:block;padding:1px 6px;border-radius:3px}
+  .diff-line.ins{background:#c9f0d6;color:#065f2b}
+  .diff-line.del{background:#fbd0d0;color:#8f1d1d;text-decoration:line-through}
+  .diff-line.same{color:#4b5563}
+  .diff-line .mk{display:inline-block;width:14px;color:#9aa1aa;text-decoration:none}
+
+  .detail-actions{display:flex;gap:8px;margin-top:26px;padding-top:16px;border-top:1px solid var(--border)}
+
+  /* ---------- 弹窗 ---------- */
+  dialog{border:none;border-radius:12px;padding:0;box-shadow:0 24px 70px rgba(0,0,0,.22);
+    width:min(760px,94vw);max-height:90vh;overflow:hidden}
+  dialog::backdrop{background:rgba(20,26,33,.45)}
+  .dlg-head{display:flex;align-items:center;justify-content:space-between;
+    padding:16px 22px;border-bottom:1px solid var(--border);background:#fbfcfc}
+  .dlg-head h2{font-size:16px}
+  .dlg-close{border:none;background:none;font-size:20px;color:#8a919b;padding:2px 8px;border-radius:6px}
+  .dlg-close:hover{background:#f0f2f4;color:#1f2329}
+  .dlg-body{padding:20px 22px;overflow-y:auto;max-height:calc(90vh - 130px)}
+  .dlg-foot{display:flex;justify-content:flex-end;gap:9px;padding:14px 22px;
+    border-top:1px solid var(--border);background:#fbfcfc}
+  .field{margin-bottom:14px}
+  .field label{display:block;font-size:12px;font-weight:600;color:#4b5563;margin-bottom:5px}
+  .field label .req{color:var(--red)}
+  .field .tip{font-size:11px;color:#9aa1aa;margin-top:3px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .row3{display:grid;grid-template-columns:1fr 1fr 120px;gap:12px}
+  .param-editor{border:1px solid var(--border);border-radius:8px;padding:10px;background:#fbfcfc}
+  .param-row{display:grid;grid-template-columns:130px 1fr 110px 30px;gap:8px;margin-bottom:8px;align-items:start}
+  .param-row input{font-size:12px;padding:5px 8px}
+  .param-del{border:none;background:none;color:#c0392b;font-size:16px;padding:4px;border-radius:5px}
+  .param-del:hover{background:#fdecea}
+  .add-param{font-size:12px;color:var(--green);background:none;border:none;padding:4px 2px;font-weight:600}
+  .add-param:hover{text-decoration:underline}
+
+  /* ---------- Toast ---------- */
+  #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%) translateY(80px);
+    background:#1f2329;color:#fff;padding:10px 18px;border-radius:8px;font-size:13px;
+    opacity:0;transition:.25s;pointer-events:none;z-index:9999;max-width:80vw;text-align:center}
+  #toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 滚动条 */
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:#d3d8de;border-radius:5px;border:2px solid transparent;background-clip:content-box}
+  ::-webkit-scrollbar-thumb:hover{background:#b8bfc7;background-clip:content-box}
+
+  @media (max-width:1180px){
+    main{grid-template-columns:180px 330px minmax(0,1fr)}
+    .param-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:900px){
+    .topbar{height:auto;flex-wrap:wrap;padding:8px 12px;gap:8px;row-gap:8px}
+    .brand{order:1}
+    .top-actions{order:2;margin-left:auto;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+    .top-actions button{font-size:12px;padding:5px 8px}
+    .file-state{display:none}
+    .search-box{order:3;flex:1 1 100%;max-width:none}
+    main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+    .sidebar{display:none}
+    .list-panel{max-height:46vh;padding:10px;border-right:none}
+    .detail-panel{border-left:none;border-top:1px solid var(--border);padding:16px 14px 32px}
+    .detail-actions{flex-wrap:wrap}
+    .param-grid{grid-template-columns:1fr}
+    .row2,.row3{grid-template-columns:1fr}
+    .param-row{grid-template-columns:1fr 1fr 30px}
+    .param-row .p-eg{display:none}
+    dialog{width:96vw}
+    .dlg-body{padding:14px}
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span class="logo">ƒx</span>
+    <span>Excel 公式库</span>
+    <span class="badge" id="total-badge">0</span>
+  </div>
+  <div class="search-box">
+    <input id="search-input" placeholder="搜索标题、标签、公式内容…（按 / 聚焦）" autocomplete="off">
+  </div>
+  <div class="top-actions">
+    <span class="file-state" id="file-state"><span class="dot"></span>本地浏览器存储</span>
+    <button id="btn-bind" title="绑定本地 formulas.json，保存时直接写回文件">📂 绑定文件</button>
+    <button id="btn-import" title="从 JSON 文件导入">⬆️ 导入</button>
+    <button id="btn-bulk" title="从 Excel 复制三列批量导入">📥 批量导入</button>
+    <button id="btn-export" title="导出为 JSON 文件">⬇️ 导出</button>
+    <button id="btn-import-url" title="从 Gitee / GitHub 上的 JSON 直链合并导入（多电脑同步）">☁️ 链接</button>
+    <button id="btn-export-afe" title="导出为 Excel Labs 高级公式环境模块（.lambdapy）">🧬 AFE</button>
+    <button id="btn-save" title="保存到已绑定的数据文件">💾 保存</button>
+    <button id="btn-new" class="primary">+ 新建公式</button>
+  </div>
+</header>
+
+<main>
+  <aside class="sidebar">
+    <div class="side-title">分类</div>
+    <div id="cat-list"></div>
+    <div class="side-title">标签</div>
+    <div class="tag-cloud" id="tag-cloud"></div>
+    <div class="side-hint">
+      提示：带 <b>{{参数}}</b> 的公式可在右侧填写参数后一键复制成可直接粘贴的公式。
+    </div>
+  </aside>
+
+  <section class="list-panel">
+    <div class="list-meta" id="list-meta"></div>
+    <div id="cards"></div>
+  </section>
+
+  <section class="detail-panel" id="detail"></section>
+</main>
+
+<dialog id="edit-dialog">
+  <div class="dlg-head">
+    <h2 id="dlg-title">新建公式</h2>
+    <button class="dlg-close" onclick="closeEdit()">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="row2">
+      <div class="field">
+        <label>标题 <span class="req">*</span></label>
+        <input id="f-title" placeholder="如：多条件求和（SUMIFS）">
+      </div>
+      <div class="field">
+        <label>分类</label>
+        <select id="f-category"></select>
+      </div>
+    </div>
+    <div class="field">
+      <label>标签（用中文逗号或英文逗号分隔）</label>
+      <input id="f-tags" placeholder="如：求和, 多条件, 汇总">
+    </div>
+    <div class="field">
+      <label>一句话说明</label>
+      <input id="f-summary" placeholder="这条公式解决什么问题">
+    </div>
+    <div class="field">
+      <label id="lbl-formula">公式内容 <span class="req">*</span></label>
+      <textarea id="f-formula" rows="3" class="mono" placeholder="=SUMIFS({{求和区域}},{{条件区域}},{{条件}})" spellcheck="false"></textarea>
+      <div class="tip" id="formula-tip">用 {{参数名}} 表示需要替换的部分，复制时会提示填写。</div>
+    </div>
+    <div class="field">
+      <label>函数定义（LAMBDA 原文，可留空）</label>
+      <textarea id="f-definition" rows="5" class="mono" placeholder="=LAMBDA(参数1, 参数2, 计算过程)" spellcheck="false"></textarea>
+      <div class="tip">填写后详情页会按括号层级缩进展示、支持复制原文；每一版都会保留快照，可对比历史差异。不填则按普通公式模板使用。</div>
+    </div>
+    <div class="field">
+      <label>参数定义</label>
+      <div class="param-editor" id="param-editor"></div>
+      <button class="add-param" onclick="addParamRow()">+ 添加参数</button>
+    </div>
+    <div class="field">
+      <label>详细说明</label>
+      <textarea id="f-detail" rows="3" placeholder="原理、适用场景、与其它公式的区别"></textarea>
+    </div>
+    <div class="field">
+      <label>注意事项</label>
+      <textarea id="f-notes" rows="2" placeholder="常见坑、兼容性、版本要求"></textarea>
+    </div>
+    <div class="row3">
+      <div class="field">
+        <label>Excel 版本</label>
+        <input id="f-excel" placeholder="如 2019+ 或 全版本">
+      </div>
+      <div class="field">
+        <label>WPS 版本</label>
+        <input id="f-wps" placeholder="如 支持 或 2023+">
+      </div>
+      <div class="field">
+        <label>兼容性</label>
+        <select id="f-level">
+          <option value="both">双端可用</option>
+          <option value="excel">仅 Excel</option>
+          <option value="wps">仅 WPS</option>
+        </select>
+      </div>
+    </div>
+    <div class="row2" id="version-fields">
+      <div class="field">
+        <label>本次变更类型</label>
+        <select id="f-changetype">
+          <option value="修复">修复 Bug（版本号 +0.0.1）</option>
+          <option value="升级">功能升级（版本号 +0.1.0）</option>
+          <option value="适配">兼容适配（版本号 +0.0.1）</option>
+          <option value="重构">重大重构（版本号 +1.0.0）</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>变更说明 <span class="req">*</span></label>
+        <input id="f-changenote" placeholder="写清楚这次改了什么、为什么改">
+      </div>
+    </div>
+    <div class="field">
+      <label>新版本号</label>
+      <input id="f-newversion" class="mono" placeholder="1.0.0" style="max-width:180px">
+      <div class="tip" id="ver-tip">保存后会自动生成版本记录，可随时回看和对比。</div>
+    </div>
+  </div>
+  <div class="dlg-foot">
+    <button onclick="closeEdit()">取消</button>
+    <button class="primary" onclick="saveFormula()">保存</button>
+  </div>
+</dialog>
+
+<dialog id="bulk-dialog">
+  <div class="dlg-head">
+    <h2>批量导入公式</h2>
+    <button class="dlg-close" onclick="closeBulk()">×</button>
+  </div>
+  <div class="dlg-body">
+    <div class="field">
+      <label>从 Excel 粘贴（三列：分类、函数名称、公式）</label>
+      <textarea id="bulk-text" rows="12" class="mono" spellcheck="false"
+        placeholder="人事&#9;Z.身份证.性别&#9;=LAMBDA(身份证号,TEXT(-1^MID(身份证号,15,3),&quot;女;男&quot;))"></textarea>
+      <div class="tip">列之间用 Tab 分隔（从 Excel 复制默认就是 Tab）。分类不存在会自动新建；同名的公式会跳过，不会覆盖。</div>
+    </div>
+    <div id="bulk-preview" class="tip"></div>
+  </div>
+  <div class="dlg-foot">
+    <button onclick="closeBulk()">取消</button>
+    <button class="primary" onclick="doBulkImport()">导入</button>
+  </div>
+</dialog>
+
+<dialog id="version-dialog">
+  <div class="dlg-head">
+    <h2 id="ver-dlg-title">版本记录</h2>
+    <button class="dlg-close" onclick="document.getElementById('version-dialog').close()">×</button>
+  </div>
+  <div class="dlg-body" id="ver-dlg-body"></div>
+  <div class="dlg-foot">
+    <button onclick="document.getElementById('version-dialog').close()">关闭</button>
+  </div>
+</dialog>
+
+<input type="file" id="file-import" accept=".json,application/json" hidden>
+<div id="toast"></div>
+
+<script id="seed-data" type="application/json">{"schemaVersion":2,"appName":"Excel 公式库","updatedAt":"2026-12-12T15:58:25.268Z","categories":[{"id":"hr","name":"人事","icon":"👔"},{"id":"date","name":"日期","icon":"📅"},{"id":"text","name":"文本","icon":"✏️"},{"id":"stat","name":"数分","icon":"📊"},{"id":"other","name":"其他","icon":"🧩"},{"id":"lookup","name":"查找引用","icon":"🔍"},{"id":"logic","name":"条件判断","icon":"🔀"},{"id":"array","name":"动态数组","icon":"⚡"},{"id":"clean","name":"数据清洗","icon":"🧹"}],"formulas":[{"id":"z-身份证-统一18位","title":"Z.身份证.统一18位","category":"hr","tags":["身份证","统一18位"],"summary":"LAMBDA 自定义函数，参数：身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.统一18位({{身份证号}})","definition":"=LAMBDA(身份证号,IF(LEN(身份证号)=15,LET(年份升级, REPLACE(身份证号,7,0,\"19\"),逐位求和, SUM(MID(年份升级,SEQUENCE(17),1)*2^(18-SEQUENCE(17))),校验码, MID(\"10X98765432\",MOD(逐位求和,11)+1,1),年份升级 & 校验码),身份证号))","params":[{"name":"身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.1.0","versions":[{"version":"1.0.0","date":"2026-12-01","type":"导入","summary":"从个人公式表导入（校验码表漏了 1）","formula":"=Z.身份证.统一18位({{身份证号}})","definition":"=LAMBDA(身份证号,IF(LEN(身份证号)=15,LET(年份升级, REPLACE(身份证号,7,0,\"19\"),逐位求和, SUM(MID(年份升级,SEQUENCE(17),1)*2^(18-SEQUENCE(17))),校验码, MID(\"0X98765432\",MOD(逐位求和,11)+1,1),年份升级 & 校验码),身份证号))"},{"version":"1.1.0","date":"2026-12-12","type":"修复","summary":"校验码映射表补全为 10X98765432（余数 0–10 共 11 位）","formula":"=Z.身份证.统一18位({{身份证号}})","definition":"=LAMBDA(身份证号,IF(LEN(身份证号)=15,LET(年份升级, REPLACE(身份证号,7,0,\"19\"),逐位求和, SUM(MID(年份升级,SEQUENCE(17),1)*2^(18-SEQUENCE(17))),校验码, MID(\"10X98765432\",MOD(逐位求和,11)+1,1),年份升级 & 校验码),身份证号))"}]},{"id":"z-身份证-出生日期","title":"Z.身份证.出生日期","category":"hr","tags":["身份证","出生日期"],"summary":"LAMBDA 自定义函数，参数：身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.出生日期({{身份证号}})","definition":"=LAMBDA(身份证号,TEXT(MID(身份证号,7,8),\"0000-00-00\"))","params":[{"name":"身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.出生日期({{身份证号}})","definition":"=LAMBDA(身份证号,TEXT(MID(身份证号,7,8),\"0000-00-00\"))"}]},{"id":"z-身份证-性别","title":"Z.身份证.性别","category":"hr","tags":["身份证","性别"],"summary":"LAMBDA 自定义函数，参数：身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.性别({{身份证号}})","definition":"=LAMBDA(身份证号,TEXT(-1^MID(身份证号,15,3),\"女;男\"))","params":[{"name":"身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.性别({{身份证号}})","definition":"=LAMBDA(身份证号,TEXT(-1^MID(身份证号,15,3),\"女;男\"))"}]},{"id":"z-身份证-星座","title":"Z.身份证.星座","category":"hr","tags":["身份证","星座"],"summary":"LAMBDA 自定义函数，参数：出生日期或身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.星座({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,LOOKUP(IF(LEN(K)=18,--MID(K,11,4),--TEXT(--K,\"mdd\")),{101,\"摩羯座\";120,\"水瓶座\";219,\"双鱼座\";321,\"白羊座\";420,\"金牛座\";521,\"双子座\";621,\"巨蟹座\";723,\"狮子座\";823,\"处女座\";923,\"天秤座\";1023,\"天蝎座\";1122,\"射手座\";1222,\"摩羯座\"})))","params":[{"name":"出生日期或身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.星座({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,LOOKUP(IF(LEN(K)=18,--MID(K,11,4),--TEXT(--K,\"mdd\")),{101,\"摩羯座\";120,\"水瓶座\";219,\"双鱼座\";321,\"白羊座\";420,\"金牛座\";521,\"双子座\";621,\"巨蟹座\";723,\"狮子座\";823,\"处女座\";923,\"天秤座\";1023,\"天蝎座\";1122,\"射手座\";1222,\"摩羯座\"})))"}]},{"id":"z-身份证-属相","title":"Z.身份证.属相","category":"hr","tags":["身份证","属相"],"summary":"LAMBDA 自定义函数，参数：出生日期或身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.属相({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,S,IF(LEN(K)=18,--TEXT(MID(K,7,8),\"0000-00-00\"),K),MID(\"鼠牛虎兔龙蛇马羊猴鸡狗猪\",MOD(YEAR(S)-4,12)+1,1)))","params":[{"name":"出生日期或身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.属相({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,S,IF(LEN(K)=18,--TEXT(MID(K,7,8),\"0000-00-00\"),K),MID(\"鼠牛虎兔龙蛇马羊猴鸡狗猪\",MOD(YEAR(S)-4,12)+1,1)))"}]},{"id":"z-身份证-年龄","title":"Z.身份证.年龄","category":"hr","tags":["身份证","年龄"],"summary":"LAMBDA 自定义函数，参数：出生日期或身份证号","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.年龄({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,S,IF(LEN(K)=18,--TEXT(MID(K,7,8),\"0000-00-00\"),K),DATEDIF(S,TODAY(),\"y\")))","params":[{"name":"出生日期或身份证号","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.年龄({{出生日期或身份证号}})","definition":"=LAMBDA(出生日期或身份证号,LET(K,出生日期或身份证号,S,IF(LEN(K)=18,--TEXT(MID(K,7,8),\"0000-00-00\"),K),DATEDIF(S,TODAY(),\"y\")))"}]},{"id":"z-身份证-退休日期","title":"Z.身份证.退休日期","category":"hr","tags":["身份证","退休日期"],"summary":"LAMBDA 自定义函数，参数：身份证号、女干部是1否0","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.身份证.退休日期({{身份证号}}, {{女干部是1否0}})","definition":"=LAMBDA(身份证号,[女干部是1否0],LET(出生日期,--TEXT(MID(身份证号,7,8),\"0000-00-00\"),原退休年龄,IF(MOD(MID(身份证号,17,1),2),60,50+(女干部是1否0=1)*5),结果,EOMONTH(出生日期,MEDIAN(,-INT((原退休年龄*12-DATEDIF(出生日期,\"24-12-31\",\"m\"))/((原退休年龄=50)*2-4)),36+(原退休年龄=50)*24)+原退休年龄*12),TEXT(结果,\"yyyy/mm/dd\")))","params":[{"name":"身份证号","desc":"","example":""},{"name":"女干部是1否0","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.身份证.退休日期({{身份证号}}, {{女干部是1否0}})","definition":"=LAMBDA(身份证号,[女干部是1否0],LET(出生日期,--TEXT(MID(身份证号,7,8),\"0000-00-00\"),原退休年龄,IF(MOD(MID(身份证号,17,1),2),60,50+(女干部是1否0=1)*5),结果,EOMONTH(出生日期,MEDIAN(,-INT((原退休年龄*12-DATEDIF(出生日期,\"24-12-31\",\"m\"))/((原退休年龄=50)*2-4)),36+(原退休年龄=50)*24)+原退休年龄*12),TEXT(结果,\"yyyy/mm/dd\")))"}]},{"id":"z-hr-随机考勤","title":"Z.HR.随机考勤","category":"hr","tags":["HR","随机考勤"],"summary":"LAMBDA 自定义函数，参数：参数区域2列、按1行0列","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.HR.随机考勤({{参数区域2列}}, {{按1行0列}})","definition":"=LAMBDA(参数区域2列,[按1行0列],LET(S,参数区域2列,V,TEXTSPLIT(TEXTJOIN(\"|\",,REPT(TAKE(S,,1)&\"|\",TAKE(S,,-1))),,\"|\",1),M,SORTBY(V,RANDARRAY(SUM(TAKE(S,,-1)))),IF(ISOMITTED(按1行0列),TOROW(M),M)))","params":[{"name":"参数区域2列","desc":"","example":""},{"name":"按1行0列","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.HR.随机考勤({{参数区域2列}}, {{按1行0列}})","definition":"=LAMBDA(参数区域2列,[按1行0列],LET(S,参数区域2列,V,TEXTSPLIT(TEXTJOIN(\"|\",,REPT(TAKE(S,,1)&\"|\",TAKE(S,,-1))),,\"|\",1),M,SORTBY(V,RANDARRAY(SUM(TAKE(S,,-1)))),IF(ISOMITTED(按1行0列),TOROW(M),M)))"}]},{"id":"z-hr-年假","title":"Z.HR.年假","category":"hr","tags":["HR","年假"],"summary":"LAMBDA 自定义函数，参数：累计工作年限","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.HR.年假({{累计工作年限}})","definition":"=LAMBDA(累计工作年限,LOOKUP(累计工作年限,{0,0;1,5;10,10;20,15}))","params":[{"name":"累计工作年限","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.HR.年假({{累计工作年限}})","definition":"=LAMBDA(累计工作年限,LOOKUP(累计工作年限,{0,0;1,5;10,10;20,15}))"}]},{"id":"z-hr-工龄","title":"Z.HR.工龄","category":"hr","tags":["HR","工龄"],"summary":"LAMBDA 自定义函数，参数：入职日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.HR.工龄({{入职日期}})","definition":"=LAMBDA(入职日期,TEXT(DATEDIF(入职日期,TODAY(),\"Y\"),\"0年;;\")&TEXT(DATEDIF(入职日期,TODAY(),\"YM\"),\"0个月;;\")&TEXT(DATEDIF(入职日期,TODAY(),\"MD\"),\"0天;;\"))","params":[{"name":"入职日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.HR.工龄({{入职日期}})","definition":"=LAMBDA(入职日期,TEXT(DATEDIF(入职日期,TODAY(),\"Y\"),\"0年;;\")&TEXT(DATEDIF(入职日期,TODAY(),\"YM\"),\"0个月;;\")&TEXT(DATEDIF(入职日期,TODAY(),\"MD\"),\"0天;;\"))"}]},{"id":"z-hr-入离职","title":"Z.HR.入离职","category":"hr","tags":["HR","入离职"],"summary":"LAMBDA 自定义函数，参数：上月、本月","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=Z.HR.入离职({{上月}}, {{本月}})","definition":"=LAMBDA(上月,本月,LET(f,LAMBDA(x,y,[z],EXPAND(FILTER(TOCOL(x,3),NOT(BYROW(TOCOL(x,3)=TOROW(y,3),OR)),\"无\"&z),,2,z)),IFNA(HSTACK(f(上月,本月,\"离职\"),\"\",f(本月,上月,\"新增\")),\"\")))","params":[{"name":"上月","desc":"","example":""},{"name":"本月","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=Z.HR.入离职({{上月}}, {{本月}})","definition":"=LAMBDA(上月,本月,LET(f,LAMBDA(x,y,[z],EXPAND(FILTER(TOCOL(x,3),NOT(BYROW(TOCOL(x,3)=TOROW(y,3),OR)),\"无\"&z),,2,z)),IFNA(HSTACK(f(上月,本月,\"离职\"),\"\",f(本月,上月,\"新增\")),\"\")))"}]},{"id":"r-日期-年","title":"R.日期.年","category":"date","tags":["日期","年"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.年({{日期}})","definition":"=LAMBDA(日期,YEAR(日期))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.年({{日期}})","definition":"=LAMBDA(日期,YEAR(日期))"}]},{"id":"r-日期-月","title":"R.日期.月","category":"date","tags":["日期","月"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.月({{日期}})","definition":"=LAMBDA(日期,MONTH(日期))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.月({{日期}})","definition":"=LAMBDA(日期,MONTH(日期))"}]},{"id":"r-日期-月-英文-全","title":"R.日期.月.英文.全","category":"date","tags":["日期","月","英文","全"],"summary":"LAMBDA 自定义函数，参数：月","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.月.英文.全({{月}})","definition":"=LAMBDA(月,LET(_d,\"2025-\"&月&-1,TEXT(_d,\"mmmm\")))","params":[{"name":"月","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.月.英文.全({{月}})","definition":"=LAMBDA(月,LET(_d,\"2025-\"&月&-1,TEXT(_d,\"mmmm\")))"}]},{"id":"r-日期-月-英文-简","title":"R.日期.月.英文.简","category":"date","tags":["日期","月","英文","简"],"summary":"LAMBDA 自定义函数，参数：月","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.月.英文.简({{月}})","definition":"=LAMBDA(月,LET(_S,\"2025-\"&月&-1,TEXT(_S,\"mmm\")))","params":[{"name":"月","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.月.英文.简({{月}})","definition":"=LAMBDA(月,LET(_S,\"2025-\"&月&-1,TEXT(_S,\"mmm\")))"}]},{"id":"r-日期-月-中文","title":"R.日期.月.中文","category":"date","tags":["日期","月","中文"],"summary":"LAMBDA 自定义函数，参数：月","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.月.中文({{月}})","definition":"=LAMBDA(月,LET(_d,\"2025-\"&月&-1,TEXT(_d,\"[$-804]mmmm\")))","params":[{"name":"月","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.月.中文({{月}})","definition":"=LAMBDA(月,LET(_d,\"2025-\"&月&-1,TEXT(_d,\"[$-804]mmmm\")))"}]},{"id":"r-日期-中文大写","title":"R.日期.中文大写","category":"date","tags":["日期","中文大写"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.中文大写({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"yyyy年[dbnum2]\"&IF(MONTH(日期)=10,\"零\",)&\"mm月\"&IF(MOD(DAY(日期),10),,\"零\")&\"dd日\"))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.中文大写({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"yyyy年[dbnum2]\"&IF(MONTH(日期)=10,\"零\",)&\"mm月\"&IF(MOD(DAY(日期),10),,\"零\")&\"dd日\"))"}]},{"id":"r-日期-中文","title":"R.日期.中文","category":"date","tags":["日期","中文"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.中文({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"yyyy年m月d日\"))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.中文({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"yyyy年m月d日\"))"}]},{"id":"r-日期-数字大写","title":"R.日期.数字大写","category":"date","tags":["日期","数字大写"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.数字大写({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"[dbnum1]yyyy年m月d日\"))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.数字大写({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"[dbnum1]yyyy年m月d日\"))"}]},{"id":"r-日期-日","title":"R.日期.日","category":"date","tags":["日期","日"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.日({{日期}})","definition":"=LAMBDA(日期,DAY(日期))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.日({{日期}})","definition":"=LAMBDA(日期,DAY(日期))"}]},{"id":"r-日期-星期","title":"R.日期.星期","category":"date","tags":["日期","星期"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.星期({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"aaaa\"))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.星期({{日期}})","definition":"=LAMBDA(日期,TEXT(日期,\"aaaa\"))"}]},{"id":"r-日期-本月天数","title":"R.日期.本月天数","category":"date","tags":["日期","本月天数"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.本月天数({{日期}})","definition":"=LAMBDA(日期,DAY(EOMONTH(日期,0)))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.本月天数({{日期}})","definition":"=LAMBDA(日期,DAY(EOMONTH(日期,0)))"}]},{"id":"r-日期-本月最后一天日期","title":"R.日期.本月最后一天日期","category":"date","tags":["日期","本月最后一天日期"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.本月最后一天日期({{日期}})","definition":"=LAMBDA(日期,TEXT(EOMONTH(日期,0),\"yyyy/mm/dd\"))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.本月最后一天日期({{日期}})","definition":"=LAMBDA(日期,TEXT(EOMONTH(日期,0),\"yyyy/mm/dd\"))"}]},{"id":"r-日期-本年已过天数","title":"R.日期.本年已过天数","category":"date","tags":["日期","本年已过天数"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.本年已过天数()","definition":"=LAMBDA(TODAY()-\"1-1\"+1)","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.本年已过天数()","definition":"=LAMBDA(TODAY()-\"1-1\"+1)"}]},{"id":"r-日期-本月剩余天数","title":"R.日期.本月剩余天数","category":"date","tags":["日期","本月剩余天数"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.本月剩余天数()","definition":"=LAMBDA(EOMONTH(NOW(),0)-TODAY())","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.本月剩余天数()","definition":"=LAMBDA(EOMONTH(NOW(),0)-TODAY())"}]},{"id":"r-日期-全年第几周","title":"R.日期.全年第几周","category":"date","tags":["日期","全年第几周"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.全年第几周({{日期}})","definition":"=LAMBDA(日期,WEEKNUM(日期))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.全年第几周({{日期}})","definition":"=LAMBDA(日期,WEEKNUM(日期))"}]},{"id":"r-日期-周内第几天","title":"R.日期.周内第几天","category":"date","tags":["日期","周内第几天"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.周内第几天({{日期}})","definition":"=LAMBDA(日期,WEEKDAY(日期,2))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.周内第几天({{日期}})","definition":"=LAMBDA(日期,WEEKDAY(日期,2))"}]},{"id":"r-日期-季度","title":"R.日期.季度","category":"date","tags":["日期","季度"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.季度({{日期}})","definition":"=LAMBDA(日期,LEN(2^MONTH(日期)))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.季度({{日期}})","definition":"=LAMBDA(日期,LEN(2^MONTH(日期)))"}]},{"id":"r-日期-季度第几天","title":"R.日期.季度第几天","category":"date","tags":["日期","季度第几天"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.季度第几天({{日期}})","definition":"=LAMBDA(日期,COUPDAYBS(日期,\"9999-1\",4,1)+1)","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.季度第几天({{日期}})","definition":"=LAMBDA(日期,COUPDAYBS(日期,\"9999-1\",4,1)+1)"}]},{"id":"r-日期-平闰年","title":"R.日期.平闰年","category":"date","tags":["日期","平闰年"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.平闰年()","definition":"=LAMBDA(IF(COUNT(\"2-29\"),\"闰年\",\"平年\"))","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.平闰年()","definition":"=LAMBDA(IF(COUNT(\"2-29\"),\"闰年\",\"平年\"))"}]},{"id":"r-日期-今天日期","title":"R.日期.今天日期","category":"date","tags":["日期","今天日期"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.今天日期()","definition":"=LAMBDA(TEXT(TODAY(),\"yyyy/m/d\"))","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.今天日期()","definition":"=LAMBDA(TEXT(TODAY(),\"yyyy/m/d\"))"}]},{"id":"r-日期-今年总天数","title":"R.日期.今年总天数","category":"date","tags":["日期","今年总天数"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.今年总天数()","definition":"=LAMBDA(\"12-31\"-\"1-1\"+1)","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.今年总天数()","definition":"=LAMBDA(\"12-31\"-\"1-1\"+1)"}]},{"id":"r-日期-母亲节","title":"R.日期.母亲节","category":"date","tags":["日期","母亲节"],"summary":"LAMBDA 自定义函数，参数：年份","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.母亲节({{年份}})","definition":"=LAMBDA([年份],LET(EJJ,IF(ISOMITTED(年份),YEAR(TODAY()),年份),DATE(EJJ,5,1)+14-WEEKDAY(DATE(EJJ,5,1),2)))","params":[{"name":"年份","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.母亲节({{年份}})","definition":"=LAMBDA([年份],LET(EJJ,IF(ISOMITTED(年份),YEAR(TODAY()),年份),DATE(EJJ,5,1)+14-WEEKDAY(DATE(EJJ,5,1),2)))"}]},{"id":"r-日期-周日期区间","title":"R.日期.周日期区间","category":"date","tags":["日期","周日期区间"],"summary":"LAMBDA 自定义函数，参数：日期","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.周日期区间({{日期}})","definition":"=LAMBDA([日期],LET(_D,IF(ISOMITTED(日期),TODAY(),日期),_D-WEEKDAY(_D)+2+{0,6}))","params":[{"name":"日期","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.周日期区间({{日期}})","definition":"=LAMBDA([日期],LET(_D,IF(ISOMITTED(日期),TODAY(),日期),_D-WEEKDAY(_D)+2+{0,6}))"}]},{"id":"r-日期-日历","title":"R.日期.日历","category":"date","tags":["日期","日历"],"summary":"LAMBDA 自定义函数，参数：年、月","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.日期.日历({{年}}, {{月}})","definition":"=LAMBDA(年,月,LET(_S,DATE(年,月,1),_M,WRAPROWS(_S-WEEKDAY(_S)+1+SEQUENCE(42),7),VSTACK(TEXT(SEQUENCE(,7,2),\"aaa\"),IF(MONTH(_M)<>月,\"\",DAY(_M)))))","params":[{"name":"年","desc":"","example":""},{"name":"月","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.日期.日历({{年}}, {{月}})","definition":"=LAMBDA(年,月,LET(_S,DATE(年,月,1),_M,WRAPROWS(_S-WEEKDAY(_S)+1+SEQUENCE(42),7),VSTACK(TEXT(SEQUENCE(,7,2),\"aaa\"),IF(MONTH(_M)<>月,\"\",DAY(_M)))))"}]},{"id":"r-时间-当前时间","title":"R.时间.当前时间","category":"date","tags":["时间","当前时间"],"summary":"LAMBDA 自定义函数，无需参数，直接调用","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.时间.当前时间()","definition":"=LAMBDA(TEXT(NOW(),\"hh:mm:ss\"))","params":[],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.时间.当前时间()","definition":"=LAMBDA(TEXT(NOW(),\"hh:mm:ss\"))"}]},{"id":"r-时间-统一时间","title":"R.时间.统一时间","category":"date","tags":["时间","统一时间"],"summary":"LAMBDA 自定义函数，参数：文本时间","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=R.时间.统一时间({{文本时间}})","definition":"=LAMBDA(文本时间,TEXT(SUM(IFNA(REGEXP(文本时间,{\"\\d+(?=天)\",\"\\d+(?=(小时|时))\",\"\\d+(?=(分|分钟))\",\"\\d+(?=秒)\"}),)/{1,24,1440,86400}),\"[h]:mm:ss\"))","params":[{"name":"文本时间","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=R.时间.统一时间({{文本时间}})","definition":"=LAMBDA(文本时间,TEXT(SUM(IFNA(REGEXP(文本时间,{\"\\d+(?=天)\",\"\\d+(?=(小时|时))\",\"\\d+(?=(分|分钟))\",\"\\d+(?=秒)\"}),)/{1,24,1440,86400}),\"[h]:mm:ss\"))"}]},{"id":"ss-提取-电话号码","title":"SS.提取.电话号码","category":"text","tags":["提取","电话号码"],"summary":"LAMBDA 自定义函数，参数：文本","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.电话号码({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"(?<=\\D)(1[3-9]\\d{9})|((\\d{3,4}-)?\\d{7,8})\"))","params":[{"name":"文本","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.电话号码({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"(?<=\\D)(1[3-9]\\d{9})|((\\d{3,4}-)?\\d{7,8})\"))"}]},{"id":"ss-提取-数字","title":"SS.提取.数字","category":"text","tags":["提取","数字"],"summary":"LAMBDA 自定义函数，参数：文本、单位","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.数字({{文本}}, {{单位}})","definition":"=LAMBDA(文本,[单位],REGEXP(文本,\"[+-]?\\d+(\\.\\d+)?(?=\"&单位&\")\"))","params":[{"name":"文本","desc":"","example":""},{"name":"单位","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.数字({{文本}}, {{单位}})","definition":"=LAMBDA(文本,[单位],REGEXP(文本,\"[+-]?\\d+(\\.\\d+)?(?=\"&单位&\")\"))"}]},{"id":"ss-提取-汉字","title":"SS.提取.汉字","category":"text","tags":["提取","汉字"],"summary":"LAMBDA 自定义函数，参数：文本","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.汉字({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"[一-龟]+\"))","params":[{"name":"文本","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.汉字({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"[一-龟]+\"))"}]},{"id":"ss-提取-日期","title":"SS.提取.日期","category":"text","tags":["提取","日期"],"summary":"LAMBDA 自定义函数，参数：文本","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.日期({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"(?:\\d{4}([-/.])(0?[1-9]|1[0-2])\\1(0?[1-9]|[12][0-9]|3[01]))|(?:\\d{4}年(0?[1-9]|1[0-2])月(0?[1-9]|[12][0-9]|3[01])日)\"))","params":[{"name":"文本","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.日期({{文本}})","definition":"=LAMBDA(文本,REGEXP(文本,\"(?:\\d{4}([-/.])(0?[1-9]|1[0-2])\\1(0?[1-9]|[12][0-9]|3[01]))|(?:\\d{4}年(0?[1-9]|1[0-2])月(0?[1-9]|[12][0-9]|3[01])日)\"))"}]},{"id":"ss-提取-指定内容","title":"SS.提取.指定内容","category":"text","tags":["提取","指定内容"],"summary":"LAMBDA 自定义函数，参数：文本、提取文本列表","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.指定内容({{文本}}, {{提取文本列表}})","definition":"=LAMBDA(文本,提取文本列表,REGEXP(文本,\"(\"&TEXTJOIN(\"|\",,提取文本列表)&\")\"))","params":[{"name":"文本","desc":"","example":""},{"name":"提取文本列表","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.指定内容({{文本}}, {{提取文本列表}})","definition":"=LAMBDA(文本,提取文本列表,REGEXP(文本,\"(\"&TEXTJOIN(\"|\",,提取文本列表)&\")\"))"}]},{"id":"ss-提取-分隔符之间的内容","title":"SS.提取.分隔符之间的内容","category":"text","tags":["提取","分隔符之间的内容"],"summary":"LAMBDA 自定义函数，参数：文本、左内容、右内容","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.分隔符之间的内容({{文本}}, {{左内容}}, {{右内容}})","definition":"=LAMBDA(文本,左内容,右内容,REGEXP(文本,\"(?<=\\Q\"&左内容&\"\\E).*?(?=\\Q\"&右内容&\"\\E)\"))","params":[{"name":"文本","desc":"","example":""},{"name":"左内容","desc":"","example":""},{"name":"右内容","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.分隔符之间的内容({{文本}}, {{左内容}}, {{右内容}})","definition":"=LAMBDA(文本,左内容,右内容,REGEXP(文本,\"(?<=\\Q\"&左内容&\"\\E).*?(?=\\Q\"&右内容&\"\\E)\"))"}]},{"id":"ss-匹配-相似匹配","title":"SS.匹配.相似匹配","category":"text","tags":["匹配","相似匹配"],"summary":"LAMBDA 自定义函数，参数：简称、全称区域、结果区域","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.匹配.相似匹配({{简称}}, {{全称区域}}, {{结果区域}})","definition":"=LAMBDA(简称,全称区域,[结果区域],LET(K,REGEXP(简称,\".\"),V,BYROW(FIND(K,全称区域),COUNT),INDEX(IF(ISOMITTED(结果区域),全称区域,结果区域),@SORTBY(SEQUENCE(ROWS(全称区域)),-V))))","params":[{"name":"简称","desc":"","example":""},{"name":"全称区域","desc":"","example":""},{"name":"结果区域","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.匹配.相似匹配({{简称}}, {{全称区域}}, {{结果区域}})","definition":"=LAMBDA(简称,全称区域,[结果区域],LET(K,REGEXP(简称,\".\"),V,BYROW(FIND(K,全称区域),COUNT),INDEX(IF(ISOMITTED(结果区域),全称区域,结果区域),@SORTBY(SEQUENCE(ROWS(全称区域)),-V))))"}]},{"id":"ss-查找-内容位置","title":"SS.查找.内容位置","category":"text","tags":["查找","内容位置"],"summary":"LAMBDA 自定义函数，参数：文本、查找内容、第N个","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.查找.内容位置({{文本}}, {{查找内容}}, {{第N个}})","definition":"=LAMBDA(文本,查找内容,[第N个],LET(S,文本,K,查找内容,V,UNIQUE(TOCOL(FIND(K,S,SEQUENCE(LEN(S))),3)),IF(ISOMITTED(第N个),V,INDEX(V,第N个))))","params":[{"name":"文本","desc":"","example":""},{"name":"查找内容","desc":"","example":""},{"name":"第N个","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.查找.内容位置({{文本}}, {{查找内容}}, {{第N个}})","definition":"=LAMBDA(文本,查找内容,[第N个],LET(S,文本,K,查找内容,V,UNIQUE(TOCOL(FIND(K,S,SEQUENCE(LEN(S))),3)),IF(ISOMITTED(第N个),V,INDEX(V,第N个))))"}]},{"id":"ss-提取-两组内容相同项","title":"SS.提取.两组内容相同项","category":"text","tags":["提取","两组内容相同项"],"summary":"LAMBDA 自定义函数，参数：查找内容、条件","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.提取.两组内容相同项({{查找内容}}, {{条件}})","definition":"=LAMBDA(查找内容,条件,REGEXP(查找内容,\"(\"&REGEXP(条件,\"\\p{P}\",2,\"|\")&\")(?=\\p{P}|$)\"))","params":[{"name":"查找内容","desc":"","example":""},{"name":"条件","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.提取.两组内容相同项({{查找内容}}, {{条件}})","definition":"=LAMBDA(查找内容,条件,REGEXP(查找内容,\"(\"&REGEXP(条件,\"\\p{P}\",2,\"|\")&\")(?=\\p{P}|$)\"))"}]},{"id":"ss-匹配-公共文本","title":"SS.匹配.公共文本","category":"text","tags":["匹配","公共文本"],"summary":"LAMBDA 自定义函数，参数：字符1、字符2、全部","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.匹配.公共文本({{字符1}}, {{字符2}}, {{全部}})","definition":"=LAMBDA(字符1,字符2,[全部],LET(_T,字符1,LET(_V,TOCOL(REGEXP(_T,\".\")),_S,IFERROR(FIND(_V,字符2),999),_M,GROUPBY(_S-SEQUENCE(ROWS(_S)),_V,CONCAT,0,0),_X,FILTER(TAKE(_M,,-1),TAKE(_M,,1)<900),_W,SORTBY(_X,-LEN(_X)),IF(ISOMITTED(全部),@_W,UNIQUE(_W)))))","params":[{"name":"字符1","desc":"","example":""},{"name":"字符2","desc":"","example":""},{"name":"全部","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.匹配.公共文本({{字符1}}, {{字符2}}, {{全部}})","definition":"=LAMBDA(字符1,字符2,[全部],LET(_T,字符1,LET(_V,TOCOL(REGEXP(_T,\".\")),_S,IFERROR(FIND(_V,字符2),999),_M,GROUPBY(_S-SEQUENCE(ROWS(_S)),_V,CONCAT,0,0),_X,FILTER(TAKE(_M,,-1),TAKE(_M,,1)<900),_W,SORTBY(_X,-LEN(_X)),IF(ISOMITTED(全部),@_W,UNIQUE(_W)))))"}]},{"id":"ss-文本-相似度","title":"SS.文本.相似度","category":"text","tags":["文本","相似度"],"summary":"LAMBDA 自定义函数，参数：a、b","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=SS.文本.相似度({{a}}, {{b}})","definition":"=LAMBDA(a,b,IF(OR(a=\"\",b=\"\"),MAX(LEN(a),LEN(b)),MIN(SS.文本.相似度(LEFT(a,LEN(a)-1),b)+1,SS.文本.相似度(a,LEFT(b,LEN(b)-1))+1,SS.文本.相似度(LEFT(a,LEN(a)-1),LEFT(b,LEN(b)-1))+IF(RIGHT(a,1)=RIGHT(b,1),0,1))))","params":[{"name":"a","desc":"","example":""},{"name":"b","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=SS.文本.相似度({{a}}, {{b}})","definition":"=LAMBDA(a,b,IF(OR(a=\"\",b=\"\"),MAX(LEN(a),LEN(b)),MIN(SS.文本.相似度(LEFT(a,LEN(a)-1),b)+1,SS.文本.相似度(a,LEFT(b,LEN(b)-1))+1,SS.文本.相似度(LEFT(a,LEN(a)-1),LEFT(b,LEN(b)-1))+IF(RIGHT(a,1)=RIGHT(b,1),0,1))))"}]},{"id":"s-数分-排名-中式","title":"S.数分.排名.中式","category":"stat","tags":["数分","排名","中式"],"summary":"LAMBDA 自定义函数，参数：数值区域、默认升序1升序负1","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.排名.中式({{数值区域}}, {{默认升序1升序负1}})","definition":"=LAMBDA(数值区域,[默认升序1升序负1],LET(K,默认升序1升序负1,MATCH(数值区域,SORT(UNIQUE(数值区域),,IF(ISOMITTED(K),1,K)),)))","params":[{"name":"数值区域","desc":"","example":""},{"name":"默认升序1升序负1","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.排名.中式({{数值区域}}, {{默认升序1升序负1}})","definition":"=LAMBDA(数值区域,[默认升序1升序负1],LET(K,默认升序1升序负1,MATCH(数值区域,SORT(UNIQUE(数值区域),,IF(ISOMITTED(K),1,K)),)))"}]},{"id":"s-数分-条件计数","title":"S.数分.条件计数","category":"stat","tags":["数分","条件计数"],"summary":"LAMBDA 自定义函数，参数：内容、区域","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.条件计数({{内容}}, {{区域}})","definition":"=LAMBDA(内容,区域,SUM(N(MAP(区域,LAMBDA(x,x=内容)))))","params":[{"name":"内容","desc":"","example":""},{"name":"区域","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.条件计数({{内容}}, {{区域}})","definition":"=LAMBDA(内容,区域,SUM(N(MAP(区域,LAMBDA(x,x=内容)))))"}]},{"id":"s-数分-筛选-多条件","title":"S.数分.筛选.多条件","category":"stat","tags":["数分","筛选","多条件"],"summary":"LAMBDA 自定义函数，参数：条件区域、条件、结果区域、第几行","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.筛选.多条件({{条件区域}}, {{条件}}, {{结果区域}}, {{第几行}})","definition":"=LAMBDA(条件区域,条件,结果区域,[第几行],LET(结果,FILTER(结果区域,BYROW(条件区域,LAMBDA(x,AND(x=条件))),\"没有满足条件的数据\"),K,IF(OR(第几行=0,ISOMITTED(第几行)),0,IF(第几行>0,第几行,ROWS(结果)+第几行+1)),IF(K=0,结果,CHOOSEROWS(结果,K))))","params":[{"name":"条件区域","desc":"","example":""},{"name":"条件","desc":"","example":""},{"name":"结果区域","desc":"","example":""},{"name":"第几行","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.筛选.多条件({{条件区域}}, {{条件}}, {{结果区域}}, {{第几行}})","definition":"=LAMBDA(条件区域,条件,结果区域,[第几行],LET(结果,FILTER(结果区域,BYROW(条件区域,LAMBDA(x,AND(x=条件))),\"没有满足条件的数据\"),K,IF(OR(第几行=0,ISOMITTED(第几行)),0,IF(第几行>0,第几行,ROWS(结果)+第几行+1)),IF(K=0,结果,CHOOSEROWS(结果,K))))"}]},{"id":"s-数分-筛选-横向筛选","title":"S.数分.筛选.横向筛选","category":"stat","tags":["数分","筛选","横向筛选"],"summary":"LAMBDA 自定义函数，参数：数据区域、关键词","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.筛选.横向筛选({{数据区域}}, {{关键词}})","definition":"=LAMBDA(数据区域,关键词,CHOOSECOLS(数据区域,TOCOL(SEQUENCE(,COLUMNS(数据区域))/BYCOL(FIND(TEXTSPLIT(关键词,,\"|\"),TAKE(数据区域,1)),COUNT),3)))","params":[{"name":"数据区域","desc":"","example":""},{"name":"关键词","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.筛选.横向筛选({{数据区域}}, {{关键词}})","definition":"=LAMBDA(数据区域,关键词,CHOOSECOLS(数据区域,TOCOL(SEQUENCE(,COLUMNS(数据区域))/BYCOL(FIND(TEXTSPLIT(关键词,,\"|\"),TAKE(数据区域,1)),COUNT),3)))"}]},{"id":"s-数分-最大连续","title":"S.数分.最大连续","category":"stat","tags":["数分","最大连续"],"summary":"LAMBDA 自定义函数，参数：区域、条件","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.最大连续({{区域}}, {{条件}})","definition":"=LAMBDA(区域,条件,MAX(FREQUENCY(IF(区域=条件,SEQUENCE(ROWS(区域))),IF(区域<>条件,SEQUENCE(ROWS(区域))))))","params":[{"name":"区域","desc":"","example":""},{"name":"条件","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.最大连续({{区域}}, {{条件}})","definition":"=LAMBDA(区域,条件,MAX(FREQUENCY(IF(区域=条件,SEQUENCE(ROWS(区域))),IF(区域<>条件,SEQUENCE(ROWS(区域))))))"}]},{"id":"s-数分-递增计数","title":"S.数分.递增计数","category":"stat","tags":["数分","递增计数"],"summary":"LAMBDA 自定义函数，参数：一列区域或数组","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.递增计数({{一列区域或数组}})","definition":"=LAMBDA(一列区域或数组,DROP(REDUCE({\"\",0},一列区域或数组,LAMBDA(x,y,VSTACK(x,HSTACK(y,MAX(1+(TAKE(x,,1)=y)*TAKE(x,,-1)))))),1,1))","params":[{"name":"一列区域或数组","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.递增计数({{一列区域或数组}})","definition":"=LAMBDA(一列区域或数组,DROP(REDUCE({\"\",0},一列区域或数组,LAMBDA(x,y,VSTACK(x,HSTACK(y,MAX(1+(TAKE(x,,1)=y)*TAKE(x,,-1)))))),1,1))"}]},{"id":"s-数分-数字展开","title":"S.数分.数字展开","category":"stat","tags":["数分","数字展开"],"summary":"LAMBDA 自定义函数，参数：待展开数字","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.数字展开({{待展开数字}})","definition":"=LAMBDA(待展开数字,DROP(REDUCE(\"\",TEXTSPLIT(待展开数字,\",\"),LAMBDA(x,y,VSTACK(x,ROW(INDIRECT(\"A\"&SUBSTITUTE(y,\"-\",\":A\")))))),1))","params":[{"name":"待展开数字","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.数字展开({{待展开数字}})","definition":"=LAMBDA(待展开数字,DROP(REDUCE(\"\",TEXTSPLIT(待展开数字,\",\"),LAMBDA(x,y,VSTACK(x,ROW(INDIRECT(\"A\"&SUBSTITUTE(y,\"-\",\":A\")))))),1))"}]},{"id":"s-数分-数字压缩","title":"S.数分.数字压缩","category":"stat","tags":["数分","数字压缩"],"summary":"LAMBDA 自定义函数，参数：区域","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.数字压缩({{区域}})","definition":"=LAMBDA(区域,LET(S,区域,K,S-SEQUENCE(ROWS(S)),TEXTJOIN(\",\",,MAP(UNIQUE(K),LAMBDA(x,TEXTJOIN(\"-\",,UNIQUE(TAKE(FILTER(S,K=x),{1;-1}))))))))","params":[{"name":"区域","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.数字压缩({{区域}})","definition":"=LAMBDA(区域,LET(S,区域,K,S-SEQUENCE(ROWS(S)),TEXTJOIN(\",\",,MAP(UNIQUE(K),LAMBDA(x,TEXTJOIN(\"-\",,UNIQUE(TAKE(FILTER(S,K=x),{1;-1}))))))))"}]},{"id":"s-数分-数据比对","title":"S.数分.数据比对","category":"stat","tags":["数分","数据比对"],"summary":"LAMBDA 自定义函数，参数：数据1、数据2","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.数据比对({{数据1}}, {{数据2}})","definition":"=LAMBDA(数据1,数据2,LET(f,LAMBDA(_d,_s,HSTACK(_d,VSTACK(\"属性\",IF(SEQUENCE(ROWS(_d)-1),_s)))),_S,VSTACK(f(数据1,\"数据1\"),DROP(f(数据2,\"数据2\"),1)),_M,PIVOTBY(TAKE(_S,,1),TAKE(_S,,-1),CHOOSECOLS(_S,2),SUM,1,0,,0),HSTACK(_M,VSTACK(\"差额\",BYROW(DROP(_M,1,1),LAMBDA(x,IFS(AND(ISNUMBER(x)),@x-@INDEX(x,1,2),LEN(@x)=0,\"数据1缺失\",TRUE,\"数据2缺失\")))))))","params":[{"name":"数据1","desc":"","example":""},{"name":"数据2","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.数据比对({{数据1}}, {{数据2}})","definition":"=LAMBDA(数据1,数据2,LET(f,LAMBDA(_d,_s,HSTACK(_d,VSTACK(\"属性\",IF(SEQUENCE(ROWS(_d)-1),_s)))),_S,VSTACK(f(数据1,\"数据1\"),DROP(f(数据2,\"数据2\"),1)),_M,PIVOTBY(TAKE(_S,,1),TAKE(_S,,-1),CHOOSECOLS(_S,2),SUM,1,0,,0),HSTACK(_M,VSTACK(\"差额\",BYROW(DROP(_M,1,1),LAMBDA(x,IFS(AND(ISNUMBER(x)),@x-@INDEX(x,1,2),LEN(@x)=0,\"数据1缺失\",TRUE,\"数据2缺失\")))))))"}]},{"id":"s-数分-一维化","title":"S.数分.一维化","category":"stat","tags":["数分","一维化"],"summary":"LAMBDA 自定义函数，参数：区域、标题","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.一维化({{区域}}, {{标题}})","definition":"=LAMBDA(区域,[标题],LET(_t,GROUPBY(DROP(TAKE(区域,,1),1),DROP(区域,1,1),CHOOSE({1,2},SINGLE,TOCOL(DROP(TAKE(区域,1),,1))),,0),IF(ISOMITTED(_t),_t,VSTACK(TEXTSPLIT(标题,\"|\"),_t))))","params":[{"name":"区域","desc":"","example":""},{"name":"标题","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.一维化({{区域}}, {{标题}})","definition":"=LAMBDA(区域,[标题],LET(_t,GROUPBY(DROP(TAKE(区域,,1),1),DROP(区域,1,1),CHOOSE({1,2},SINGLE,TOCOL(DROP(TAKE(区域,1),,1))),,0),IF(ISOMITTED(_t),_t,VSTACK(TEXTSPLIT(标题,\"|\"),_t))))"}]},{"id":"s-数分-按列展开","title":"S.数分.按列展开","category":"other","tags":["数分","按列展开"],"summary":"LAMBDA 自定义函数，参数：数据、拆分列、分隔符","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.数分.按列展开({{数据}}, {{拆分列}}, {{分隔符}})","definition":"=LAMBDA(数据,拆分列,分隔符,LET(data,数据,idx,拆分列,sep,分隔符,DROP(REDUCE(\"\",SEQUENCE(ROWS(data)),LAMBDA(x,y,LET(S,TEXTSPLIT(INDEX(data,y,idx),,sep),VSTACK(x,IF(SEQUENCE(,COLUMNS(data))=idx,S,INDEX(data,y,)))))),1)))(A2:D4,2,\"|\")","params":[{"name":"数据","desc":"","example":""},{"name":"拆分列","desc":"","example":""},{"name":"分隔符","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.数分.按列展开({{数据}}, {{拆分列}}, {{分隔符}})","definition":"=LAMBDA(数据,拆分列,分隔符,LET(data,数据,idx,拆分列,sep,分隔符,DROP(REDUCE(\"\",SEQUENCE(ROWS(data)),LAMBDA(x,y,LET(S,TEXTSPLIT(INDEX(data,y,idx),,sep),VSTACK(x,IF(SEQUENCE(,COLUMNS(data))=idx,S,INDEX(data,y,)))))),1)))(A2:D4,2,\"|\")"}]},{"id":"s-转换-二维转一维","title":"S.转换.二维转一维","category":"other","tags":["转换","二维转一维"],"summary":"LAMBDA 自定义函数，参数：数据区域","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.转换.二维转一维({{数据区域}})","definition":"=LAMBDA(数据区域,LET(S,数据区域,f,LAMBDA(S,TOCOL(S)),V,DROP(S,1,1),HSTACK(f(IF(LEN(V)+1,DROP(TAKE(S,,1),1))),f(IF(LEN(V)+1,DROP(TAKE(S,1),,1))),f(V))))","params":[{"name":"数据区域","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.转换.二维转一维({{数据区域}})","definition":"=LAMBDA(数据区域,LET(S,数据区域,f,LAMBDA(S,TOCOL(S)),V,DROP(S,1,1),HSTACK(f(IF(LEN(V)+1,DROP(TAKE(S,,1),1))),f(IF(LEN(V)+1,DROP(TAKE(S,1),,1))),f(V))))"}]},{"id":"s-人民币大写","title":"S.人民币大写","category":"other","tags":["人民币大写"],"summary":"LAMBDA 自定义函数，参数：金额","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.人民币大写({{金额}})","definition":"=LAMBDA(金额,SUBSTITUTE(SUBSTITUTE(IF(-RMB(金额),TEXT(金额,\";负\")&TEXT(INT(ABS(金额)+0.5%),\"[dbnum2]G/通用格式元;;\")&TEXT(RIGHT(RMB(金额,2),2),\"[dbnum2]0角0分;;整\"),),\"零角\",IF(金额^2<1,,\"零\")),\"零分\",\"整\"))","params":[{"name":"金额","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.人民币大写({{金额}})","definition":"=LAMBDA(金额,SUBSTITUTE(SUBSTITUTE(IF(-RMB(金额),TEXT(金额,\";负\")&TEXT(INT(ABS(金额)+0.5%),\"[dbnum2]G/通用格式元;;\")&TEXT(RIGHT(RMB(金额,2),2),\"[dbnum2]0角0分;;整\"),),\"零角\",IF(金额^2<1,,\"零\")),\"零分\",\"整\"))"}]},{"id":"s-同类-合并","title":"S.同类.合并","category":"other","tags":["同类","合并"],"summary":"LAMBDA 自定义函数，参数：条件区域、合并区域、分隔符","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.同类.合并({{条件区域}}, {{合并区域}}, {{分隔符}})","definition":"=LAMBDA(条件区域,合并区域,[分隔符],DROP(REDUCE(\"\",UNIQUE(条件区域),LAMBDA(x,y,LET(V,FILTER(合并区域,BYROW(条件区域=y,AND)),K,IF(ISOMITTED(分隔符),TOROW(V),TEXTJOIN(分隔符,,V)),IFNA(VSTACK(x,HSTACK(y,K)),\"\")))),1))","params":[{"name":"条件区域","desc":"","example":""},{"name":"合并区域","desc":"","example":""},{"name":"分隔符","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.同类.合并({{条件区域}}, {{合并区域}}, {{分隔符}})","definition":"=LAMBDA(条件区域,合并区域,[分隔符],DROP(REDUCE(\"\",UNIQUE(条件区域),LAMBDA(x,y,LET(V,FILTER(合并区域,BYROW(条件区域=y,AND)),K,IF(ISOMITTED(分隔符),TOROW(V),TEXTJOIN(分隔符,,V)),IFNA(VSTACK(x,HSTACK(y,K)),\"\")))),1))"}]},{"id":"s-转换-展开","title":"S.转换.展开","category":"other","tags":["转换","展开"],"summary":"LAMBDA 自定义函数，参数：区域、左侧标题列数","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.转换.展开({{区域}}, {{左侧标题列数}})","definition":"=LAMBDA(区域,[左侧标题列数],LET(K,IF(ISOMITTED(左侧标题列数),1,左侧标题列数),V,REDUCE(\"\",DROP(区域,,K),LAMBDA(x,y,LET(_f,OFFSET(y,,-COLUMN(y)+@COLUMN(区域),,K),IF(LEN(y)>0,VSTACK(x,HSTACK(_f,y)),x)))),DROP(V,1)))","params":[{"name":"区域","desc":"","example":""},{"name":"左侧标题列数","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.转换.展开({{区域}}, {{左侧标题列数}})","definition":"=LAMBDA(区域,[左侧标题列数],LET(K,IF(ISOMITTED(左侧标题列数),1,左侧标题列数),V,REDUCE(\"\",DROP(区域,,K),LAMBDA(x,y,LET(_f,OFFSET(y,,-COLUMN(y)+@COLUMN(区域),,K),IF(LEN(y)>0,VSTACK(x,HSTACK(_f,y)),x)))),DROP(V,1)))"}]},{"id":"s-转换-展开-按分隔符","title":"S.转换.展开.按分隔符","category":"other","tags":["转换","展开","按分隔符"],"summary":"LAMBDA 自定义函数，参数：区域、分隔符","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.转换.展开.按分隔符({{区域}}, {{分隔符}})","definition":"=LAMBDA(区域,[分隔符],DROP(REDUCE(\"\",SEQUENCE(ROWS(区域)),LAMBDA(x,y,LET(K,IF(ISOMITTED(分隔符),\",\",分隔符),S,CHOOSEROWS(区域,y),V,TEXTSPLIT(@TAKE(S,,-1),,K),M,IF(SEQUENCE(ROWS(V)),DROP(S,,-1)),VSTACK(x,HSTACK(M,V))))),1))","params":[{"name":"区域","desc":"","example":""},{"name":"分隔符","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.转换.展开.按分隔符({{区域}}, {{分隔符}})","definition":"=LAMBDA(区域,[分隔符],DROP(REDUCE(\"\",SEQUENCE(ROWS(区域)),LAMBDA(x,y,LET(K,IF(ISOMITTED(分隔符),\",\",分隔符),S,CHOOSEROWS(区域,y),V,TEXTSPLIT(@TAKE(S,,-1),,K),M,IF(SEQUENCE(ROWS(V)),DROP(S,,-1)),VSTACK(x,HSTACK(M,V))))),1))"}]},{"id":"s-查找-单元格地址","title":"S.查找.单元格地址","category":"other","tags":["查找","单元格地址"],"summary":"LAMBDA 自定义函数，参数：区域、查找内容","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.查找.单元格地址({{区域}}, {{查找内容}})","definition":"=LAMBDA(区域,查找内容,TOCOL(SUBSTITUTE(MAP(区域,LAMBDA(x,IF(x=查找内容,CELL(\"address\",x),\\))),\"$\",),3))","params":[{"name":"区域","desc":"","example":""},{"name":"查找内容","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.查找.单元格地址({{区域}}, {{查找内容}})","definition":"=LAMBDA(区域,查找内容,TOCOL(SUBSTITUTE(MAP(区域,LAMBDA(x,IF(x=查找内容,CELL(\"address\",x),\\))),\"$\",),3))"}]},{"id":"s-查找-全能查询","title":"S.查找.全能查询","category":"other","tags":["查找","全能查询"],"summary":"LAMBDA 自定义函数，参数：查找内容、查询区域、结果区域、第几个","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.查找.全能查询({{查找内容}}, {{查询区域}}, {{结果区域}}, {{第几个}})","definition":"=LAMBDA(查找内容,查询区域,结果区域,[第几个],LET(结果,TOCOL(IF(查询区域=查找内容,结果区域,\\),3),IFS(OR(ISOMITTED(第几个),第几个=1),@结果,第几个=0,结果,TRUE,CHOOSEROWS(结果,第几个))))","params":[{"name":"查找内容","desc":"","example":""},{"name":"查询区域","desc":"","example":""},{"name":"结果区域","desc":"","example":""},{"name":"第几个","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.查找.全能查询({{查找内容}}, {{查询区域}}, {{结果区域}}, {{第几个}})","definition":"=LAMBDA(查找内容,查询区域,结果区域,[第几个],LET(结果,TOCOL(IF(查询区域=查找内容,结果区域,\\),3),IFS(OR(ISOMITTED(第几个),第几个=1),@结果,第几个=0,结果,TRUE,CHOOSEROWS(结果,第几个))))"}]},{"id":"s-其他-多表合并","title":"S.其他.多表合并","category":"other","tags":["其他","多表合并"],"summary":"LAMBDA 自定义函数，参数：从第N个表开始","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.其他.多表合并({{从第N个表开始}})","definition":"=LAMBDA([从第N个表开始],LET(_ShtName,DROP(SHEETSNAME(),,IF(ISOMITTED(从第N个表开始),1,从第N个表开始)),_Title,HSTACK(\"表名\",TAKE(TRIMRANGE(INDIRECT(\"'\"&@_ShtName&\"'!1:1048576\")),1)),REDUCE(_Title,_ShtName,LAMBDA(x,y,LET(_tb,DROP(TRIMRANGE(INDIRECT(\"'\"&y&\"'!1:1048576\")),1),VSTACK(x,HSTACK(EXPAND(y,ROWS(_tb),,y),_tb)))))))","params":[{"name":"从第N个表开始","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.其他.多表合并({{从第N个表开始}})","definition":"=LAMBDA([从第N个表开始],LET(_ShtName,DROP(SHEETSNAME(),,IF(ISOMITTED(从第N个表开始),1,从第N个表开始)),_Title,HSTACK(\"表名\",TAKE(TRIMRANGE(INDIRECT(\"'\"&@_ShtName&\"'!1:1048576\")),1)),REDUCE(_Title,_ShtName,LAMBDA(x,y,LET(_tb,DROP(TRIMRANGE(INDIRECT(\"'\"&y&\"'!1:1048576\")),1),VSTACK(x,HSTACK(EXPAND(y,ROWS(_tb),,y),_tb)))))))"}]},{"id":"s-其他-多表合并-按标题","title":"S.其他.多表合并.按标题","category":"other","tags":["其他","多表合并","按标题"],"summary":"LAMBDA 自定义函数，参数：表、标题","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.其他.多表合并.按标题({{表}}, {{标题}})","definition":"=LAMBDA(表,[标题],LET(_shtNames,SHEETSNAME(表),_header,UNIQUE(REDUCE(\"表名\",_shtNames,LAMBDA(x,y,HSTACK(x,TRIMRANGE(INDIRECT(\"'\"&y&\"'!1:1\"))))),1),_rs,REDUCE(_header,_shtNames,LAMBDA(a,b,VSTACK(a,LET(_Data,IFNA(DROP(REDUCE(\"\",MATCH(_header,TRIMRANGE(INDIRECT(\"'\"&b&\"'!1:1\")),),LAMBDA(x,y,HSTACK(x,IFERROR(CHOOSECOLS(TRIMRANGE(INDIRECT(\"'\"&b&\"'!1:1048576\")),y),\"\")))),1,2),\"\"),HSTACK(EXPAND(b,ROWS(_Data),1,b),_Data))))),IF(ISOMITTED(标题),_rs,CHOOSECOLS(_rs,TOCOL(MATCH(标题,TAKE(_rs,1),),3)))))","params":[{"name":"表","desc":"","example":""},{"name":"标题","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.其他.多表合并.按标题({{表}}, {{标题}})","definition":"=LAMBDA(表,[标题],LET(_shtNames,SHEETSNAME(表),_header,UNIQUE(REDUCE(\"表名\",_shtNames,LAMBDA(x,y,HSTACK(x,TRIMRANGE(INDIRECT(\"'\"&y&\"'!1:1\"))))),1),_rs,REDUCE(_header,_shtNames,LAMBDA(a,b,VSTACK(a,LET(_Data,IFNA(DROP(REDUCE(\"\",MATCH(_header,TRIMRANGE(INDIRECT(\"'\"&b&\"'!1:1\")),),LAMBDA(x,y,HSTACK(x,IFERROR(CHOOSECOLS(TRIMRANGE(INDIRECT(\"'\"&b&\"'!1:1048576\")),y),\"\")))),1,2),\"\"),HSTACK(EXPAND(b,ROWS(_Data),1,b),_Data))))),IF(ISOMITTED(标题),_rs,CHOOSECOLS(_rs,TOCOL(MATCH(标题,TAKE(_rs,1),),3)))))"}]},{"id":"s-其他-按列拆分","title":"S.其他.按列拆分","category":"other","tags":["其他","按列拆分"],"summary":"LAMBDA 自定义函数，参数：区域、拆分列、分隔符","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.其他.按列拆分({{区域}}, {{拆分列}}, {{分隔符}})","definition":"=LAMBDA(区域,拆分列,[分隔符],LET(_S,IF(ISOMITTED(分隔符),\",\",分隔符),_M,SEQUENCE(,COLUMNS(区域)),DROP(REDUCE(\"\",SEQUENCE(ROWS(区域)),LAMBDA(x,y,VSTACK(x,LET(_L,TEXTSPLIT(INDEX(区域,y,拆分列),,_S),IF(_M=拆分列,_L,INDEX(区域,y,)))))),1)))","params":[{"name":"区域","desc":"","example":""},{"name":"拆分列","desc":"","example":""},{"name":"分隔符","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.其他.按列拆分({{区域}}, {{拆分列}}, {{分隔符}})","definition":"=LAMBDA(区域,拆分列,[分隔符],LET(_S,IF(ISOMITTED(分隔符),\",\",分隔符),_M,SEQUENCE(,COLUMNS(区域)),DROP(REDUCE(\"\",SEQUENCE(ROWS(区域)),LAMBDA(x,y,VSTACK(x,LET(_L,TEXTSPLIT(INDEX(区域,y,拆分列),,_S),IF(_M=拆分列,_L,INDEX(区域,y,)))))),1)))"}]},{"id":"s-财务-对账单收支分离","title":"S.财务.对账单收支分离","category":"other","tags":["财务","对账单收支分离"],"summary":"LAMBDA 自定义函数，参数：a、b","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.财务.对账单收支分离({{a}}, {{b}})","definition":"=LAMBDA(a,b,IFERROR(REDUCE({\"收入\",\"支出\"},SEQUENCE(ROWS(a)),LAMBDA(x,y,VSTACK(x,INDEX(ABS(INDEX(a,y)),IF(REGEXTEST(@INDEX(b,y),\"收\"),{1,2},{2,1}))))),))(G2:G9,E2:E9)","params":[{"name":"a","desc":"","example":""},{"name":"b","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.财务.对账单收支分离({{a}}, {{b}})","definition":"=LAMBDA(a,b,IFERROR(REDUCE({\"收入\",\"支出\"},SEQUENCE(ROWS(a)),LAMBDA(x,y,VSTACK(x,INDEX(ABS(INDEX(a,y)),IF(REGEXTEST(@INDEX(b,y),\"收\"),{1,2},{2,1}))))),))(G2:G9,E2:E9)"}]},{"id":"s-其他-装箱","title":"S.其他.装箱","category":"other","tags":["其他","装箱"],"summary":"LAMBDA 自定义函数，参数：_产品名称、_重量、_规格","detail":"在「公式 → 名称管理器 → 新建」中把下面的定义保存为该名称，之后在单元格里用调用方式即可使用。","formula":"=S.其他.装箱({{_产品名称}}, {{_重量}}, {{_规格}})","definition":"=LAMBDA(_产品名称,_重量,_规格,REDUCE({\"产品名称\",\"箱号\",\"重量\"},SEQUENCE(ROWS(_产品名称)),LAMBDA(x,y,LET(_当前产品,INDEX(_产品名称,y),_当前重量,INDEX(_重量,y),_当前规格,INDEX(_规格,y),_当前总箱数,ROUNDUP(_当前重量/_当前规格,0),_当前箱号,SEQUENCE(_当前总箱数),_当前展开,HSTACK(IF({1,0},_当前产品,_当前箱号&\"号\"),IF(_当前箱号*_当前规格<=_当前重量,_当前规格,_当前重量-(_当前总箱数-1)*_当前规格)),VSTACK(x,_当前展开)))))","params":[{"name":"_产品名称","desc":"","example":""},{"name":"_重量","desc":"","example":""},{"name":"_规格","desc":"","example":""}],"notes":"","compat":{"excel":"365/2021+（LAMBDA）","wps":"新版（LAMBDA）","level":"both"},"level":"进阶","createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"从个人公式表导入","formula":"=S.其他.装箱({{_产品名称}}, {{_重量}}, {{_规格}})","definition":"=LAMBDA(_产品名称,_重量,_规格,REDUCE({\"产品名称\",\"箱号\",\"重量\"},SEQUENCE(ROWS(_产品名称)),LAMBDA(x,y,LET(_当前产品,INDEX(_产品名称,y),_当前重量,INDEX(_重量,y),_当前规格,INDEX(_规格,y),_当前总箱数,ROUNDUP(_当前重量/_当前规格,0),_当前箱号,SEQUENCE(_当前总箱数),_当前展开,HSTACK(IF({1,0},_当前产品,_当前箱号&\"号\"),IF(_当前箱号*_当前规格<=_当前重量,_当前规格,_当前重量-(_当前总箱数-1)*_当前规格)),VSTACK(x,_当前展开)))))"}]},{"id":"xlookup","title":"精确查找（XLOOKUP）","category":"lookup","tags":["查找","XLOOKUP","替代VLOOKUP"],"summary":"按关键字在区域中查找并返回对应结果，无需数第几列，可向左查找。","detail":"XLOOKUP 是 VLOOKUP 的现代替代品，支持向左查找、找不到时返回自定义值、可做近似匹配。Excel 365 / 2021 及以上原生支持，WPS 新版（2023 之后）也已支持。","formula":"=XLOOKUP({{查找值}},{{查找区域}},{{返回区域}},\"未找到\")","params":[{"name":"查找值","desc":"要查找的关键字或单元格","example":"A2"},{"name":"查找区域","desc":"在哪个单列/单行区域里查找","example":"Sheet2!A:A"},{"name":"返回区域","desc":"要返回结果的区域，可与查找区域不同列","example":"Sheet2!C:C"}],"notes":"第 4 参数为找不到时的返回值；加第 5 参数 -1 可实现“找最后一个匹配”，加 2 可实现通配符查找。","compat":{"excel":"365/2021+","wps":"2023+","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=XLOOKUP({{查找值}},{{查找区域}},{{返回区域}},\"未找到\")"}]},{"id":"index_match","title":"万能查找（INDEX + MATCH）","category":"lookup","tags":["查找","INDEX","MATCH","兼容老版本"],"summary":"老版本 Excel 也能用的查找组合，可向左查找、不受插入列影响。","detail":"VLOOKUP 只能向右查、插入列后容易错位。INDEX+MATCH 组合查找方向自由，只要查找列和返回列确定，插入删除列都不会出错。","formula":"=INDEX({{返回区域}},MATCH({{查找值}},{{查找区域}},0))","params":[{"name":"返回区域","desc":"要取结果的区域（整列）","example":"C:C"},{"name":"查找值","desc":"要查找的关键字","example":"A2"},{"name":"查找区域","desc":"查找值所在的区域（整列）","example":"B:B"}],"notes":"MATCH 第 3 参数 0 表示精确匹配；整列引用会略慢，数据量大时可改成具体区间如 $B$2:$B$10000。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=INDEX({{返回区域}},MATCH({{查找值}},{{查找区域}},0))"}]},{"id":"lookup_last","title":"查找最后一个非空值","category":"lookup","tags":["查找","最后一个","LOOKUP"],"summary":"在一列中找最后一个有内容的值，常用于取最新记录、最新余额。","detail":"利用 LOOKUP 的向量查找特性，“以 1 除以 0 或错误值”的方式忽略空单元格，返回最后一个非空项。","formula":"=LOOKUP(1,0/({{数据区域}}<>\"\"),{{数据区域}})","params":[{"name":"数据区域","desc":"要查找的整列区域","example":"B2:B1000"}],"notes":"区域中不能有错误值（如 #N/A），否则整条公式报错；数据区域建议用固定区间而非整列。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=LOOKUP(1,0/({{数据区域}}<>\"\"),{{数据区域}})"}]},{"id":"lookup_range","title":"区间匹配 / 阶梯取值","category":"lookup","tags":["查找","区间","阶梯","提成"],"summary":"按数值落在哪个区间返回对应结果，适合阶梯提成、税率、等级换算。","detail":"LOOKUP 默认近似匹配，要求阈值区域升序排列，返回小于等于查找值的最后一个阈值对应的结果。比嵌套 IF 简洁得多。","formula":"=LOOKUP({{数值}},{{阈值区域}},{{返回区域}})","params":[{"name":"数值","desc":"要判断的数值","example":"B2"},{"name":"阈值区域","desc":"升序排列的阈值列","example":"$E$2:$E$6"},{"name":"返回区域","desc":"与阈值一一对应的结果列","example":"$F$2:$F$6"}],"notes":"阈值必须从小到大排列，否则结果错误；第一个阈值建议写 0 或最小可能值。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=LOOKUP({{数值}},{{阈值区域}},{{返回区域}})"}]},{"id":"sumifs","title":"多条件求和（SUMIFS）","category":"stat","tags":["求和","多条件","汇总"],"summary":"按一个或多个条件对区域求和，是办公汇总最常用的公式之一。","detail":"SUMIFS 支持最多 127 组条件。条件可以是单元格引用，也可以是表达式字符串（如 \">=100\"、\"<>\"）。","formula":"=SUMIFS({{求和区域}},{{条件区域1}},{{条件1}},{{条件区域2}},{{条件2}})","params":[{"name":"求和区域","desc":"要求和的数值列","example":"C2:C100"},{"name":"条件区域1","desc":"第一个条件所在列","example":"A2:A100"},{"name":"条件1","desc":"条件值，表达式需加英文双引号","example":"A2"},{"name":"条件区域2","desc":"第二个条件所在列（不需要可删掉这对参数）","example":"B2:B100"},{"name":"条件2","desc":"第二个条件值","example":"\">=2026-01-01\""}],"notes":"只用一组条件时删除后两个占位参数即可；文本条件支持通配符 * 和 ?；条件区域与求和区域行数必须一致。","compat":{"excel":"2007+","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.1.0","versions":[{"version":"1.1.0","date":"2026-12-12","type":"修复","summary":"补充通配符与条件区域行数一致的说明","formula":"=SUMIFS({{求和区域}},{{条件区域1}},{{条件1}},{{条件区域2}},{{条件2}})"},{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=SUMIFS({{求和区域}},{{条件区域1}},{{条件1}})"}]},{"id":"sumproduct_count","title":"多条件计数（SUMPRODUCT）","category":"stat","tags":["计数","多条件","SUMPRODUCT"],"summary":"统计同时满足多个条件的行数，比 COUNTIFS 更灵活，可做复杂逻辑判断。","detail":"SUMPRODUCT 把多个条件数组相乘后求和，每个条件为真返回 1、为假返回 0，相乘为 1 即同时满足。","formula":"=SUMPRODUCT(({{条件区域1}}={{条件1}})*({{条件区域2}}={{条件2}}))","params":[{"name":"条件区域1","desc":"第一个条件列","example":"A2:A100"},{"name":"条件1","desc":"第一个条件值","example":"A2"},{"name":"条件区域2","desc":"第二个条件列","example":"B2:B100"},{"name":"条件2","desc":"第二个条件值","example":"\"已完成\""}],"notes":"区域大小必须一致；可把 * 换成 + 实现“或”的逻辑；文本比较默认不区分大小写。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=SUMPRODUCT(({{条件区域1}}={{条件1}})*({{条件区域2}}={{条件2}}))"}]},{"id":"distinct_count","title":"不重复计数","category":"stat","tags":["去重","计数","SUMPRODUCT"],"summary":"统计一列中有多少个不同的值，适合统计客户数、品类数。","detail":"用 1/COUNTIF 让每个值贡献 1/出现次数，求和后正好等于不同值的个数。","formula":"=SUMPRODUCT(1/COUNTIF({{数据区域}},{{数据区域}}))","params":[{"name":"数据区域","desc":"要去重计数的列区间","example":"A2:A1000"}],"notes":"区域中不能包含空单元格，否则会因除零报错；数据量大时较慢，建议限定到实际数据区间；Excel 365 可直接用 COUNTA(UNIQUE(区域)) 替代。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=SUMPRODUCT(1/COUNTIF({{数据区域}},{{数据区域}}))"}]},{"id":"dup_flag","title":"标记重复值","category":"stat","tags":["重复","标记","COUNTIF"],"summary":"判断当前值在本列是否出现过第二次及以上，可配合条件格式标红。","detail":"COUNTIF 统计当前值在整列出现次数，大于 1 即重复。返回 TRUE/FALSE，也可外面套 IF 返回“重复”/空。","formula":"=COUNTIF({{区域}},{{当前单元格}})>1","params":[{"name":"区域","desc":"要检查重复的整列区间，建议绝对引用","example":"$A$2:$A$1000"},{"name":"当前单元格","desc":"当前行对应的值","example":"A2"}],"notes":"第一个区域必须绝对引用，否则下拉时区间会跟着移动；只看第一次出现可用 COUNTIF($A$2:A2,A2)>1。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=COUNTIF({{区域}},{{当前单元格}})>1"}]},{"id":"textjoin","title":"多单元格合并（TEXTJOIN）","category":"text","tags":["合并","拼接","TEXTJOIN","分隔符"],"summary":"把多个单元格内容用指定分隔符连接成一个字符串，自动忽略空值。","detail":"TEXTJOIN 是 CONCATENATE / & 的升级版，不必逐个单元格写连接符，第二参数 TRUE 表示忽略空单元格。","formula":"=TEXTJOIN(\"{{分隔符}}\",TRUE,{{合并区域}})","params":[{"name":"分隔符","desc":"连接用的分隔符，如 、 或 - 或 空格","example":"、"},{"name":"合并区域","desc":"要合并的区域","example":"A2:A10"}],"notes":"第二参数 TRUE=忽略空值、FALSE=保留空值位置；Excel 2019 及以上支持，WPS 支持；老版本可用 PHONETIC 或 & 拼接替代。","compat":{"excel":"2019+","wps":"支持","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=TEXTJOIN(\"{{分隔符}}\",TRUE,{{合并区域}})"}]},{"id":"extract_paren","title":"提取括号内内容","category":"text","tags":["提取","括号","MID","FIND"],"summary":"从“名称（备注）”这类文本中提取括号里的内容。","detail":"用 FIND 定位左右括号位置，MID 截取中间部分。公式按英文半角括号编写，若原文是中文全角括号，把公式里的 ( ) 换成 （ ） 即可。","formula":"=MID({{源文本}},FIND(\"(\",{{源文本}})+1,FIND(\")\",{{源文本}})-FIND(\"(\",{{源文本}})-1)","params":[{"name":"源文本","desc":"包含括号的单元格","example":"A2"}],"notes":"文本中没有括号时会返回 #VALUE!；可外套 IFERROR 返回空值；左右括号必须是成对的半角或成对的全角。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=MID({{源文本}},FIND(\"(\",{{源文本}})+1,FIND(\")\",{{源文本}})-FIND(\"(\",{{源文本}})-1)"}]},{"id":"clean_text","title":"清除空格与不可见字符","category":"text","tags":["清洗","空格","TRIM","CLEAN"],"summary":"去掉文本首尾空格、多余空格和不可见控制字符，解决“看起来一样但匹配不上”的问题。","detail":"从系统导出、网页复制来的数据常带不可见字符和全角空格，用 CLEAN 去掉控制字符、TRIM 合并空格。全角空格需额外替换。","formula":"=TRIM(CLEAN(SUBSTITUTE({{源文本}},CHAR(160),\" \")))","params":[{"name":"源文本","desc":"要清洗的单元格","example":"A2"}],"notes":"中文全角空格（Unicode 3000）不是 CHAR(160)，可再加一层 SUBSTITUTE(...,\"　\",\" \")；清洗后建议用“选择性粘贴-数值”固化。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=TRIM(CLEAN(SUBSTITUTE({{源文本}},CHAR(160),\" \")))"}]},{"id":"ifs_level","title":"多条件分级（IFS）","category":"logic","tags":["IFS","等级","考核","评级"],"summary":"按分数区间返回等级，替代多层 IF 嵌套，可读性更好。","detail":"IFS 从上到下依次判断，命中即返回，因此条件要从严格到宽松排列。最后用 TRUE 兜底。","formula":"=IFS({{分数}}>=90,\"优秀\",{{分数}}>=80,\"良好\",{{分数}}>=60,\"及格\",TRUE,\"不及格\")","params":[{"name":"分数","desc":"要评级的数值","example":"B2"}],"notes":"Excel 2019 及以上、WPS 新版支持；老版本用嵌套 IF(分数>=90,\"优秀\",IF(...))；等级和阈值可按需增删成对参数。","compat":{"excel":"2019+","wps":"支持","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=IFS({{分数}}>=90,\"优秀\",{{分数}}>=80,\"良好\",{{分数}}>=60,\"及格\",TRUE,\"不及格\")"}]},{"id":"filter_multi","title":"多条件筛选（FILTER）","category":"array","tags":["FILTER","筛选","动态数组"],"summary":"按条件筛选出一组数据，结果自动溢出到相邻单元格，数据变化结果自动更新。","detail":"FILTER 返回满足条件的整行数据，无需手动复制，配合 SORT 可排序、配合 UNIQUE 可去重。条件用 (条件1)*(条件2) 表示“且”、+ 表示“或”。","formula":"=FILTER({{返回区域}},{{条件区域}}={{条件值}},\"无结果\")","params":[{"name":"返回区域","desc":"要筛选出来的数据区域（可多列）","example":"A2:D100"},{"name":"条件区域","desc":"条件所在列","example":"B2:B100"},{"name":"条件值","desc":"筛选条件","example":"\"销售部\""}],"notes":"结果区域下方必须有空行，否则出现 #SPILL!；Excel 365/2021 及 WPS 新版支持；多个条件时改为 FILTER(区域,(条件1)*(条件2),\"无结果\")。","compat":{"excel":"365/2021+","wps":"2023+","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=FILTER({{返回区域}},{{条件区域}}={{条件值}},\"无结果\")"}]},{"id":"unique_list","title":"提取不重复清单（UNIQUE）","category":"array","tags":["UNIQUE","去重","清单","动态数组"],"summary":"从一列数据中自动提取不重复的值，形成一份去重清单。","detail":"UNIQUE 第二参数 TRUE 表示按行去重（默认按列），第三参数 TRUE 表示只返回出现一次的值。常与 SORT 组合成“去重并排序”。","formula":"=SORT(UNIQUE({{数据区域}}))","params":[{"name":"数据区域","desc":"要去重的列","example":"A2:A100"}],"notes":"结果下方需留空行防止 #SPILL!；D 列有公式区域时新增数据会自动扩展清单；老版本可用“数据-删除重复值”手工实现。","compat":{"excel":"365/2021+","wps":"2023+","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=SORT(UNIQUE({{数据区域}}))"}]},{"id":"fill_down","title":"向下填充合并单元格的空值","category":"clean","tags":["填充","合并单元格","LOOKUP","清洗"],"summary":"把合并单元格拆分后产生的空白，用上方的值自动补齐，便于后续筛选和透视。","detail":"利用 LOOKUP 返回“最后一个文本”的特性（“座”字在中文排序中几乎最大），从固定起始单元格到当前行的范围内找最后一个非空文本。","formula":"=LOOKUP(\"座\",$A$2:{{当前单元格}})","params":[{"name":"当前单元格","desc":"当前行的对应单元格（不要加 $）","example":"A2"}],"notes":"起始单元格必须绝对引用 $A$2；只用第一行时写 $A$2:A2，下拉后区间自动扩展；若列中是数字，把 \"座\" 改为 9E+307。","compat":{"excel":"全版本","wps":"全版本","level":"both"},"createdAt":"2026-12-12","updatedAt":"2026-12-12","version":"1.0.0","versions":[{"version":"1.0.0","date":"2026-12-12","type":"新增","summary":"初始版本","formula":"=LOOKUP(\"座\",$A$2:{{当前单元格}})"}]}]}</script>
+
+<script>
+"use strict";
+
+/* =====================================================
+ *  常量与工具
+ * ===================================================== */
+const LS_KEY = 'excel_formula_lib_v1';
+const DATA_URL = './data/formulas.json';
+
+const state = {
+  data: null,          // { schemaVersion, appName, categories, formulas }
+  selectedId: null,
+  query: '',
+  category: 'all',
+  tag: null,
+  fileHandle: null,
+  fileDirty: false,
+  versionView: null,   // 版本对比中选中的版本号
+  editingId: null,
+};
+
+const $ = (sel) => document.querySelector(sel);
+const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function toast(msg, ms = 2200) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), ms);
+}
+
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch (e) {
+    // file:// 或非安全上下文降级
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+function todayStr() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/* 语义化版本递增 */
+function bumpVersion(ver, type) {
+  const m = /^(\d+)\.(\d+)\.(\d+)$/.exec(ver || '1.0.0');
+  let [major, minor, patch] = m ? [+m[1], +m[2], +m[3]] : [1, 0, 0];
+  if (type === '升级') minor++, patch = 0;
+  else if (type === '重构') major++, minor = 0, patch = 0;
+  else patch++;
+  return `${major}.${minor}.${patch}`;
+}
+
+/* =====================================================
+ *  数据加载与持久化
+ * ===================================================== */
+function normalizeData(raw) {
+  const data = raw || {};
+  if (!Array.isArray(data.categories)) data.categories = [];
+  if (!Array.isArray(data.formulas)) data.formulas = [];
+  data.schemaVersion = data.schemaVersion || 1;
+  data.appName = data.appName || 'Excel 公式库';
+  data.formulas.forEach((f) => {
+    if (!Array.isArray(f.versions)) f.versions = [];
+    if (!f.version) f.version = f.versions[0]?.version || '1.0.0';
+    if (!f.compat) f.compat = { excel: '', wps: '', level: 'both' };
+    if (!Array.isArray(f.params)) f.params = [];
+    f.createdAt = f.createdAt || todayStr();
+    f.updatedAt = f.updatedAt || f.createdAt;
+  });
+  return data;
+}
+
+async function loadData() {
+  // 读取本地缓存
+  let local = null;
+  try {
+    const saved = localStorage.getItem(LS_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && Array.isArray(parsed.formulas) && parsed.formulas.length) local = parsed;
+    }
+  } catch (e) { console.warn('读取本地存储失败', e); }
+
+  // 读取外部文件（http 环境，即 Git 同步的源文件）
+  let remote = null;
+  if (location.protocol === 'http:' || location.protocol === 'https:') {
+    try {
+      const res = await fetch(DATA_URL, { cache: 'no-store' });
+      if (res.ok) remote = await res.json();
+    } catch (e) { console.warn('读取外部数据失败', e); }
+  }
+
+  // 两边都有时按 updatedAt 取较新的，避免 Git 拉取后仍显示旧缓存
+  if (local && remote) {
+    const tL = Date.parse(local.updatedAt) || 0;
+    const tR = Date.parse(remote.updatedAt) || 0;
+    state.data = normalizeData(tR > tL ? remote : local);
+    return tR > tL ? 'file' : 'localStorage';
+  }
+  if (local) { state.data = normalizeData(local); return 'localStorage'; }
+  if (remote) { state.data = normalizeData(remote); return 'file'; }
+
+  // 内嵌种子数据兜底（file:// 直接双击打开时）
+  try {
+    state.data = normalizeData(JSON.parse($('#seed-data').textContent));
+  } catch (e) {
+    state.data = normalizeData({});
+  }
+  return 'seed';
+}
+
+function persist(reason) {
+  try {
+    localStorage.setItem(LS_KEY, JSON.stringify(state.data));
+  } catch (e) {
+    toast('本地存储写入失败：' + e.message);
+  }
+  state.fileDirty = true;
+  renderFileState();
+}
+
+async function saveToBoundFile(showMsg = true) {
+  if (!state.fileHandle) {
+    if (showMsg) toast('尚未绑定数据文件，请先点「绑定文件」');
+    return false;
+  }
+  try {
+    const perm = await state.fileHandle.queryPermission({ mode: 'readwrite' });
+    if (perm !== 'granted') {
+      const req = await state.fileHandle.requestPermission({ mode: 'readwrite' });
+      if (req !== 'granted') { toast('未获得文件写入权限'); return false; }
+    }
+    const writable = await state.fileHandle.createWritable();
+    await writable.write(JSON.stringify(state.data, null, 2));
+    await writable.close();
+    state.fileDirty = false;
+    renderFileState();
+    if (showMsg) toast('已保存到数据文件');
+    return true;
+  } catch (e) {
+    toast('写入文件失败：' + e.message);
+    return false;
+  }
+}
+
+/* =====================================================
+ *  侧栏渲染
+ * ===================================================== */
+function renderSidebar() {
+  const { categories, formulas } = state.data;
+  const allCount = formulas.length;
+
+  // 分类
+  const catList = $('#cat-list');
+  catList.innerHTML = '';
+  const mkCat = (id, icon, name, count) => {
+    const div = document.createElement('div');
+    div.className = 'cat-item' + (state.category === id ? ' active' : '');
+    div.innerHTML = `<span>${icon}</span><span>${esc(name)}</span><span class="cnt">${count}</span>`;
+    div.onclick = () => { state.category = id; state.tag = null; renderSidebar(); renderList(); };
+    catList.appendChild(div);
+  };
+  mkCat('all', '📚', '全部公式', allCount);
+  categories.forEach((c) => {
+    const count = formulas.filter((f) => f.category === c.id).length;
+    mkCat(c.id, c.icon || '📄', c.name, count);
+  });
+
+  // 标签云
+  const tagCount = {};
+  formulas.forEach((f) => (f.tags || []).forEach((t) => {
+    tagCount[t] = (Object.prototype.hasOwnProperty.call(tagCount, t) ? tagCount[t] : 0) + 1;
+  }));
+  const tags = Object.keys(tagCount).sort((a, b) => tagCount[b] - tagCount[a] || a.localeCompare(b, 'zh'));
+  const cloud = $('#tag-cloud');
+  cloud.innerHTML = '';
+  tags.forEach((t) => {
+    const chip = document.createElement('span');
+    chip.className = 'tag-chip' + (state.tag === t ? ' active' : '');
+    chip.textContent = `${t} ${tagCount[t]}`;
+    chip.onclick = () => {
+      state.tag = state.tag === t ? null : t;
+      renderSidebar(); renderList();
+    };
+    cloud.appendChild(chip);
+  });
+
+  $('#total-badge').textContent = allCount;
+}
+
+/* =====================================================
+ *  列表渲染
+ * ===================================================== */
+function getFiltered() {
+  const q = state.query.trim().toLowerCase();
+  return state.data.formulas.filter((f) => {
+    if (state.category !== 'all' && f.category !== state.category) return false;
+    if (state.tag && !(f.tags || []).includes(state.tag)) return false;
+    if (!q) return true;
+    const pool = [
+      f.title, f.summary, f.detail, f.notes, f.formula, f.definition,
+      (f.tags || []).join(' '),
+      (f.params || []).map((p) => p.name + ' ' + (p.desc || '')).join(' '),
+    ].join(' ').toLowerCase();
+    return pool.includes(q);
+  });
+}
+
+function catName(id) {
+  const c = state.data.categories.find((x) => x.id === id);
+  return c ? c.name : '未分类';
+}
+function catIcon(id) {
+  const c = state.data.categories.find((x) => x.id === id);
+  return c ? c.icon : '📄';
+}
+
+function compatBadge(f) {
+  const c = f.compat || {};
+  const lvl = c.level || 'both';
+  if (lvl === 'excel') return `<span class="compat-badge excel">仅 Excel ${esc(c.excel || '')}</span>`;
+  if (lvl === 'wps') return `<span class="compat-badge wps">仅 WPS ${esc(c.wps || '')}</span>`;
+  return `<span class="compat-badge">Excel ${esc(c.excel || '—')} · WPS ${esc(c.wps || '—')}</span>`;
+}
+
+function renderList() {
+  const list = getFiltered();
+  const meta = $('#list-meta');
+  const parts = [];
+  if (state.query) parts.push(`搜索「${esc(state.query)}」`);
+  if (state.category !== 'all') parts.push(esc(catName(state.category)));
+  if (state.tag) parts.push(`#${esc(state.tag)}`);
+  meta.innerHTML = `<span><b>${list.length}</b> 条公式</span>${parts.length ? `<span>· ${parts.join(' · ')}</span>` : ''}`;
+
+  const box = $('#cards');
+  box.innerHTML = '';
+  if (!list.length) {
+    box.innerHTML = `<div class="empty">没有匹配的公式<br>试试清空搜索或切换分类</div>`;
+    return;
+  }
+  list.forEach((f) => {
+    const card = document.createElement('div');
+    card.className = 'card' + (state.selectedId === f.id ? ' active' : '');
+    card.dataset.id = f.id;
+    card.onclick = () => selectFormula(f.id);
+    const tags = (f.tags || []).slice(0, 4).map((t) => `<span class="mini-tag">${esc(t)}</span>`).join('');
+    card.innerHTML = `
+      <div class="card-top">
+        <div class="card-title">${esc(f.title)}${f.definition ? '<span class="lambda-badge">λ</span>' : ''}</div>
+        <span class="ver">v${esc(f.version)}</span>
+      </div>
+      <div class="card-sum">${esc(f.summary || f.detail || '')}</div>
+      <div class="card-tags">${tags}</div>
+      <div class="card-foot">
+        <span>${catIcon(f.category)} ${esc(catName(f.category))}</span>
+        ${compatBadge(f)}
+      </div>`;
+    box.appendChild(card);
+  });
+}
+
+/* =====================================================
+ *  交互：搜索 / 选择
+ * ===================================================== */
+function selectFormula(id) {
+  state.selectedId = id;
+  state.versionView = null;
+  // 只切换列表选中态，不重绘整个列表，避免滚动位置被重置
+  $$('#cards .card').forEach((el) => el.classList.toggle('active', el.dataset.id === id));
+  renderDetail();
+  const panel = document.querySelector('.detail-panel');
+  if (panel) panel.scrollTop = 0;
+  // 窄屏（列表与详情上下排列）选择后自动滚到详情
+  if (window.innerWidth <= 900) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function renderFileState() {
+  const el = $('#file-state');
+  if (state.fileHandle) {
+    el.className = 'file-state bound';
+    el.innerHTML = `<span class="dot ${state.fileDirty ? 'dirty' : 'ok'}"></span>已绑定：${esc(state.fileHandle.name)}${state.fileDirty ? '（有未保存修改）' : ''}`;
+  } else {
+    el.className = 'file-state';
+    el.innerHTML = `<span class="dot"></span>本地浏览器存储`;
+  }
+}
+
+/* =====================================================
+ *  启动
+ * ===================================================== */
+async function init() {
+  const src = await loadData();
+  if (src === 'file') persistSilent(); // 把文件/Git 数据缓存一份，离线双击打开时也能看到较新内容
+  renderSidebar();
+  renderList();
+  renderFileState();
+  if (state.data.formulas.length) {
+    selectFormula(state.data.formulas[0].id);
+  } else {
+    renderDetail();
+  }
+
+  // 搜索
+  let timer = null;
+  $('#search-input').addEventListener('input', (e) => {
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      state.query = e.target.value;
+      renderList();
+    }, 120);
+  });
+  // 快捷键
+  document.addEventListener('keydown', (e) => {
+    if (e.key === '/' && !/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)) {
+      e.preventDefault();
+      $('#search-input').focus();
+    }
+    if (e.key === 'Escape') {
+      const open = $$('dialog[open]')[0];
+      if (open) open.close();
+    }
+  });
+  // 文件绑定
+  $('#btn-bind').onclick = bindFile;
+  $('#btn-import').onclick = () => $('#file-import').click();
+  $('#btn-bulk').onclick = openBulk;
+  $('#bulk-text').addEventListener('input', previewBulk);
+  $('#btn-export').onclick = exportJson;
+$('#btn-import-url').onclick = importFromUrl;
+$('#btn-export-afe').onclick = exportAfe;
+  $('#btn-new').onclick = () => openEdit(null);
+}
+
+/* =====================================================
+ *  详情渲染
+ * ===================================================== */
+function escapeRegExp(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+}
+
+function highlightFormula(formula) {
+  return esc(formula).replace(/\{\{(.+?)\}\}/g, '<span class="ph">{{$1}}</span>');
+}
+
+/* ---------- LAMBDA 定义格式化 ---------- */
+const BRK_LEN = 55;
+
+function tokenizeLine(s) {
+  const out = [];
+  let i = 0;
+  while (i < s.length) {
+    const c = s[i];
+    if (c === '"') {
+      let j = i + 1;
+      while (j < s.length) {
+        if (s[j] === '"') {
+          if (s[j + 1] === '"') j += 2;
+          else { j++; break; }
+        } else j++;
+      }
+      out.push({ t: 'str', v: s.slice(i, j) });
+      i = j;
+      continue;
+    }
+    if (c >= '0' && c <= '9') {
+      const m = s.slice(i).match(/^\d+(?:\.\d+)?%?/);
+      out.push({ t: 'num', v: m[0] });
+      i += m[0].length;
+      continue;
+    }
+    if (/[A-Za-z_$\u4e00-\u9fa5\\@#]/.test(c)) {
+      const m = s.slice(i).match(/^[A-Za-z0-9_$.\u4e00-\u9fa5\\@#]+/);
+      const word = m ? m[0] : c;
+      let type = 'id';
+      if (/^\$?[A-Z]{1,3}\$?\d+$/.test(word)) type = 'ref';
+      else if (s[i + word.length] === '(' && /^[A-Z][A-Z0-9.]*$/.test(word)) type = 'fn';
+      out.push({ t: type, v: word });
+      i += word.length;
+      continue;
+    }
+    if ('(){}[],;'.indexOf(c) >= 0) { out.push({ t: 'brk', v: c }); i++; continue; }
+    if (c === '>' || c === '<' || c === '=') {
+      const two = s.slice(i, i + 2);
+      if (two === '>=' || two === '<=' || two === '<>') { out.push({ t: 'op', v: two }); i += 2; continue; }
+    }
+    if ('+-*/^&=<>%'.indexOf(c) >= 0) { out.push({ t: 'op', v: c }); i++; continue; }
+    out.push({ t: 'txt', v: c });
+    i++;
+  }
+  return out;
+}
+
+function matchPairs(src) {
+  const pairs = new Map();
+  const stack = [];
+  let inStr = false;
+  for (let i = 0; i < src.length; i++) {
+    const c = src[i];
+    if (inStr) {
+      if (c === '"') {
+        if (src[i + 1] === '"') i++;
+        else inStr = false;
+      }
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '(') stack.push(i);
+    else if (c === ')') {
+      const o = stack.pop();
+      if (o !== undefined) pairs.set(o, i);
+    }
+  }
+  return pairs;
+}
+
+function formatFormulaAfe(src, width) {
+  const W = width || BRK_LEN;
+  const s = String(src || '');
+  if (!s.trim()) return [];
+  const pairs = matchPairs(s);
+  const lines = [];
+  let start = 0;
+  let depth = 0;
+  let brace = 0;
+  let inStr = false;
+  const stack = [];
+  const push = (end, d) => {
+    const t = s.slice(start, end).replace(/^\s+/, '').replace(/\s+$/, '');
+    if (t) lines.push({ text: t, indent: d });
+  };
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      if (c === '"') { if (s[i + 1] === '"') i++; else inStr = false; }
+      continue;
+    }
+    if (c === '"') { inStr = true; continue; }
+    if (c === '(') {
+      const close = pairs.has(i) ? pairs.get(i) : -1;
+      const inner = close >= 0 ? s.slice(i + 1, close) : '';
+      const multi = brace === 0 && inner.length > W && inner.indexOf(',') >= 0;
+      const fnm = s.slice(Math.max(0, start), i).match(/([A-Za-z\u4e00-\u9fa5][A-Za-z0-9_.]*)\s*$/);
+      stack.push({ multi: multi, let: !!(fnm && fnm[1].toUpperCase() === 'LET'), n: 0 });
+      depth++;
+      if (multi) { push(i + 1, depth - 1); start = i + 1; }
+      continue;
+    }
+    if (c === ')') {
+      const ctx0 = stack.length ? stack.pop() : null;
+      if (ctx0 && ctx0.multi) { push(i, depth); start = i; }
+      depth = Math.max(0, depth - 1);
+      if (ctx0 && ctx0.multi) {
+        let j = i + 1;
+        while (j < s.length && /\s/.test(s[j])) j++;
+        const hasComma = s[j] === ',';
+        push(hasComma ? j + 1 : i + 1, depth);
+        start = hasComma ? j + 1 : i + 1;
+        if (hasComma) i = j;
+      }
+      continue;
+    }
+    if (c === ',') {
+      const top = stack.length ? stack[stack.length - 1] : null;
+      if (top && top.multi && brace === 0) {
+        if (top.let) { top.n++; if (top.n % 2 === 1) continue; }
+        push(i + 1, depth);
+        start = i + 1;
+      }
+      continue;
+    }
+    if (c === '{') { brace++; continue; }
+    if (c === '}') { brace--; continue; }
+  }
+  push(s.length, depth);
+  return lines;
+}
+
+/* 按详情区宽度估算每行可容纳的字符数（AFE 是「按窗口宽度格式化」） */
+function fitWidth() {
+  const el = $('#detail');
+  const w = el ? el.clientWidth : 700;
+  return Math.max(28, Math.min(110, Math.floor(w / 7.6)));
+}
+
+/* 只上色，不改原文空格（AFE 的保真渲染） */
+function highlightRaw(text) {
+  return tokenizeLine(text).map((t) => `<span class="tk-${t.t}">${esc(t.v)}</span>`).join('');
+}
+
+function renderFormulaBlock(src) {
+  const w = fitWidth();
+  return formatFormulaAfe(src, w).map((l) => {
+    const pad = '  '.repeat(l.indent);
+    return `<span class="fl">${pad}${highlightRaw(l.text)}</span>`;
+  }).join('');
+}
+
+/* 长公式的行级 diff（每行再与整行对照） */
+function diffLines(aText, bText) {
+  const w = fitWidth();
+  const al = formatFormulaAfe(aText, w);
+  const bl = formatFormulaAfe(bText, w);
+  const a = al.map((l) => l.text);
+  const b = bl.map((l) => l.text);
+  const n = a.length, m = b.length;
+  if (n * m > 200000) return null;
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const rows = [];
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { rows.push({ t: 'same', s: a[i], indent: al[i].indent }); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { rows.push({ t: 'del', s: a[i], indent: al[i].indent }); i++; }
+    else { rows.push({ t: 'ins', s: b[j], indent: bl[j].indent }); j++; }
+  }
+  while (i < n) rows.push({ t: 'del', s: a[i], indent: al[i++].indent });
+  while (j < m) rows.push({ t: 'ins', s: b[j], indent: bl[j++].indent });
+  return rows;
+}
+
+function renderDiffRows(rows) {
+  return rows.map((r) => {
+    const mk = r.t === 'ins' ? '+' : r.t === 'del' ? '−' : ' ';
+    const pad = '  '.repeat(r.indent || 0);
+    return `<span class="diff-line ${r.t}"><span class="mk">${mk}</span>${pad}${highlightRaw(r.s)}</span>`;
+  }).join('');
+}
+
+function buildFormula(formula, params, values) {
+  let out = formula;
+  (params || []).forEach((p) => {
+    if (!p.name) return;
+    const v = values[p.name];
+    if (v === undefined || v === '') return;
+    out = out.replace(new RegExp(escapeRegExp('{{' + p.name + '}}'), 'g'), () => v);
+  });
+  return out;
+}
+
+function currentParamValues() {
+  const values = {};
+  $$('#detail [data-param]').forEach((inp) => { values[inp.dataset.param] = inp.value.trim(); });
+  return values;
+}
+
+function updatePreview() {
+  const f = state.data.formulas.find((x) => x.id === state.selectedId);
+  if (!f) return;
+  const text = buildFormula(f.formula, f.params, currentParamValues());
+  const el = $('#preview');
+  if (el) el.innerHTML = highlightFormula(text);
+  const remain = (text.match(/\{\{(.+?)\}\}/g) || []).length;
+  const tip = $('#preview-tip');
+  if (tip) tip.textContent = remain
+    ? `还有 ${remain} 个参数未填写，未填的占位符会原样保留`
+    : '参数已填完，可直接复制粘贴到 Excel';
+}
+
+function diffChars(a, b) {
+  const n = a.length, m = b.length;
+  if (n * m > 400000) return [{ t: 'del', s: a }, { t: 'add', s: b }];
+  const dp = Array.from({ length: n + 1 }, () => new Uint16Array(m + 1));
+  for (let i = n - 1; i >= 0; i--) {
+    for (let j = m - 1; j >= 0; j--) {
+      dp[i][j] = a[i] === b[j] ? dp[i + 1][j + 1] + 1 : Math.max(dp[i + 1][j], dp[i][j + 1]);
+    }
+  }
+  const out = [];
+  const push = (t, s) => {
+    const last = out[out.length - 1];
+    if (last && last.t === t) last.s += s;
+    else out.push({ t, s });
+  };
+  let i = 0, j = 0;
+  while (i < n && j < m) {
+    if (a[i] === b[j]) { push('same', a[i]); i++; j++; }
+    else if (dp[i + 1][j] >= dp[i][j + 1]) { push('del', a[i]); i++; }
+    else { push('add', b[j]); j++; }
+  }
+  while (i < n) push('del', a[i++]);
+  while (j < m) push('add', b[j++]);
+  return out;
+}
+
+function renderDetail() {
+  const panel = $('#detail');
+  const f = state.data.formulas.find((x) => x.id === state.selectedId);
+  if (!f) {
+    panel.innerHTML = `<div class="empty" style="padding-top:140px">从中间列表选择一条公式<br>或点击右上角「+ 新建公式」开始</div>`;
+    return;
+  }
+  const params = f.params || [];
+  const versions = (f.versions || []).slice();
+  const tags = (f.tags || []).map((t) => `<span class="mini-tag">${esc(t)}</span>`).join('');
+
+  const paramHtml = params.length ? `
+    <div class="section">
+      <div class="section-title">填写参数</div>
+      <div class="param-grid">
+        ${params.map((p, i) => `
+          <div class="param-item">
+            <label for="ph-${i}"><b>${esc(p.name)}</b></label>
+            <input id="ph-${i}" data-param="${esc(p.name)}" placeholder="${esc(p.example || '在此填写')}" autocomplete="off">
+            <div class="hint">${esc(p.desc || '')}${p.example ? `（例：${esc(p.example)}）` : ''}</div>
+          </div>`).join('')}
+      </div>
+      <div class="preview-box">
+        <div class="preview-label">最终公式预览</div>
+        <div class="preview-code" id="preview"></div>
+        <div id="preview-tip" style="font-size:11px;color:#6b7280;margin-top:6px"></div>
+        <div style="margin-top:10px"><button class="primary" id="btn-copy-final">📋 复制最终公式</button></div>
+      </div>
+    </div>` : '';
+
+  const verHtml = versions.length ? `
+    <div class="section">
+      <div class="section-title">版本记录（${versions.length}）</div>
+      <div class="ver-list">
+        ${versions.map((v, i) => `
+          <div class="ver-item ${i === 0 ? 'latest' : ''}" data-ver="${esc(v.version)}">
+            <div class="ver-row1">
+              <span class="ver-num">v${esc(v.version)}</span>
+              <span class="ver-type ${esc(v.type || '修复')}">${esc(v.type || '修复')}</span>
+              <span class="ver-date">${esc(v.date || '')}</span>
+            </div>
+            <div class="ver-summary">${esc(v.summary || '')}</div>
+          </div>`).join('')}
+      </div>
+      <div id="ver-diff"></div>
+      <div style="font-size:11px;color:#9aa1aa;margin-top:8px">点击任意版本，可与当前版本对比公式差异</div>
+    </div>` : '';
+
+  panel.innerHTML = `
+    <div class="detail-head">
+      <h1>${esc(f.title)}</h1>
+      <div class="detail-meta">
+        <span class="cat-pill">${catIcon(f.category)} ${esc(catName(f.category))}</span>
+        <span class="ver">v${esc(f.version)}</span>
+        <span style="font-size:12px;color:#9aa1aa">更新于 ${esc(f.updatedAt || f.createdAt || '')}</span>
+        ${tags}
+      </div>
+      <div class="detail-desc">${esc(f.summary || '')}</div>
+    </div>
+
+    ${f.definition ? `
+    <div class="section">
+      <div class="section-title">函数定义 <span class="lambda-badge">LAMBDA</span></div>
+      <div class="def-bar">
+        <span class="def-stat">${f.definition.length} 字符 · 自动缩进显示，复制键复制的是原始单行公式</span>
+        <span class="spacer"></span>
+        <button class="mini-btn" id="btn-def-toggle">折叠</button>
+        <button class="mini-btn" id="btn-copy-def">📋 复制定义</button>
+      </div>
+      <div class="def-box expanded" id="def-box"><div class="def-code">${renderFormulaBlock(f.definition)}</div></div>
+    </div>` : ''}
+
+    <div class="section">
+      <div class="section-title">${f.definition ? '调用方式' : '公式模板'}</div>
+      <div class="formula-box">
+        <button class="copy-btn" id="btn-copy-tpl">复制模板</button>
+        <div class="formula-code">${highlightFormula(f.formula)}</div>
+      </div>
+    </div>
+
+    ${paramHtml}
+
+    ${f.detail ? `<div class="section"><div class="section-title">详细说明</div><div class="detail-body">${esc(f.detail).replace(/\n/g, '<br>')}</div></div>` : ''}
+    ${f.notes ? `<div class="section"><div class="section-title">注意事项</div><div class="notes-box">${esc(f.notes).replace(/\n/g, '<br>')}</div></div>` : ''}
+
+    ${verHtml}
+
+    <div class="detail-actions">
+      <button id="btn-edit-f">✏️ 编辑公式</button>
+      <button id="btn-dup-f">📄 复制为新公式</button>
+      <button class="danger" id="btn-del-f">🗑 删除</button>
+    </div>`;
+
+  const defToggle = $('#btn-def-toggle');
+  if (defToggle) {
+    defToggle.onclick = () => {
+      const box = $('#def-box');
+      const expanded = box.classList.toggle('expanded');
+      defToggle.textContent = expanded ? '折叠' : '展开';
+    };
+  }
+  const copyDef = $('#btn-copy-def');
+  if (copyDef) {
+    copyDef.onclick = async () => {
+      const ok = await copyText(f.definition);
+      toast(ok ? '已复制 LAMBDA 定义' : '复制失败，请手动选中复制');
+    };
+  }
+  $('#btn-copy-tpl').onclick = async () => {
+    const ok = await copyText(f.formula);
+    toast(ok ? '已复制公式模板' : '复制失败，请手动选中复制');
+  };
+  const copyFinal = $('#btn-copy-final');
+  if (copyFinal) {
+    copyFinal.onclick = async () => {
+      const text = buildFormula(f.formula, f.params, currentParamValues());
+      const ok = await copyText(text);
+      toast(ok ? '已复制最终公式，可直接粘贴到 Excel' : '复制失败，请手动选中复制');
+    };
+  }
+  $$('#detail [data-param]').forEach((inp) => {
+    inp.addEventListener('input', updatePreview);
+  });
+  if (params.length) updatePreview();
+
+  $$('#detail .ver-item').forEach((item) => {
+    item.onclick = () => toggleVersionDiff(f, item.dataset.ver);
+  });
+
+  $('#btn-edit-f').onclick = () => openEdit(f.id);
+  $('#btn-dup-f').onclick = () => duplicateFormula(f);
+  $('#btn-del-f').onclick = () => deleteFormula(f.id);
+}
+
+function toggleVersionDiff(f, ver) {
+  const box = $('#ver-diff');
+  const items = $$('#detail .ver-item');
+  if (state.versionView === ver) {
+    state.versionView = null;
+    box.innerHTML = '';
+    items.forEach((el) => el.classList.remove('active'));
+    return;
+  }
+  state.versionView = ver;
+  items.forEach((el) => el.classList.toggle('active', el.dataset.ver === ver));
+  const oldV = (f.versions || []).find((v) => v.version === ver);
+  if (!oldV) { box.innerHTML = ''; return; }
+
+  const curDef = f.definition || f.formula || '';
+  const oldDef = oldV.definition || oldV.formula || '';
+  const what = f.definition ? '函数定义' : '公式';
+
+  if (oldDef === curDef) {
+    box.innerHTML = `<div class="section-title">与当前版本对比</div>
+      <div class="diff-box diff-same">当前版本与该版本的${what}完全相同${oldV.summary ? '（变更说明：' + esc(oldV.summary) + '）' : ''}</div>`;
+    return;
+  }
+
+  let body = '';
+  let legend = '';
+  const longEnough = formatFormulaAfe(oldDef).length >= 12 || formatFormulaAfe(curDef).length >= 12;
+  const rows = longEnough ? diffLines(oldDef, curDef) : null;
+  if (rows) {
+    const changed = rows.filter((r) => r.t !== 'same').length;
+    body = `<div class="diff-box diff-lines" id="diff-scroll">${renderDiffRows(rows)}</div>`;
+    legend = `共 ${rows.length} 行、${changed} 行变化 · <span class="diff-line del" style="display:inline;text-decoration:none">− 旧版本</span> / <span class="diff-line ins" style="display:inline">+ 当前版本</span>，空格开头为未变行`;
+  } else {
+    const parts = diffChars(oldDef, curDef);
+    body = `<div class="diff-box">${parts.map((p) =>
+      p.t === 'same' ? `<span class="diff-same">${esc(p.s)}</span>`
+        : p.t === 'del' ? `<span class="diff-del">${esc(p.s)}</span>`
+          : `<span class="diff-add">${esc(p.s)}</span>`).join('')}</div>`;
+    legend = `<span class="diff-del">红色删除线</span> = 旧版本有、当前已移除；<span class="diff-add">绿色</span> = 当前版本新增`;
+  }
+
+  box.innerHTML = `
+    <div class="section-title">v${esc(ver)} → v${esc(f.version)} 的${what}差异</div>
+    ${body}
+    <div style="font-size:11px;color:#9aa1aa;margin-top:6px">${legend}</div>
+    <div style="margin-top:10px"><button class="primary" id="btn-use-old">↩️ 以该版本为基础出新版本</button></div>`;
+  const scroller = $('#diff-scroll');
+  if (scroller) {
+    const firstChange = scroller.querySelector('.diff-line.ins, .diff-line.del');
+    if (firstChange) scroller.scrollTop = Math.max(0, firstChange.offsetTop - 36);
+  }
+  const useOld = $('#btn-use-old');
+  if (useOld) useOld.onclick = () => {
+    openEdit(f.id);
+    $('#param-editor').innerHTML = '';
+    if (f.definition) {
+      $('#f-definition').value = oldDef;
+      if (oldV.formula) $('#f-formula').value = oldV.formula;
+    } else {
+      $('#f-formula').value = oldDef;
+    }
+    syncParamsFromFormula(true);
+    $('#f-changenote').value = `回滚到 v${ver} 的公式内容`;
+    updateNewVersion();
+  };
+}
+
+/* =====================================================
+ *  编辑对话框
+ * ===================================================== */
+let editBaseVersion = '1.0.0';
+
+function openEdit(id) {
+  const f = id ? state.data.formulas.find((x) => x.id === id) : null;
+  state.editingId = f ? f.id : null;
+  editBaseVersion = f ? f.version : '1.0.0';
+
+  $('#dlg-title').textContent = f ? '编辑公式' : '新建公式';
+  const cats = state.data.categories;
+  $('#f-category').innerHTML = cats.length
+    ? cats.map((c) => `<option value="${c.id}">${esc(c.icon)} ${esc(c.name)}</option>`).join('')
+    : '<option value="">（无分类）</option>';
+
+  $('#f-title').value = f ? f.title : '';
+  $('#f-category').value = f ? f.category : (cats[0]?.id || '');
+  $('#f-tags').value = f ? (f.tags || []).join(', ') : '';
+  $('#f-summary').value = f ? (f.summary || '') : '';
+  $('#f-formula').value = f ? f.formula : '';
+  $('#f-definition').value = f ? (f.definition || '') : '';
+  $('#lbl-formula').innerHTML = f && f.definition ? '调用模板 <span class="req">*</span>' : '公式内容 <span class="req">*</span>';
+  $('#f-detail').value = f ? (f.detail || '') : '';
+  $('#f-notes').value = f ? (f.notes || '') : '';
+  $('#f-excel').value = f ? (f.compat?.excel || '') : '全版本';
+  $('#f-wps').value = f ? (f.compat?.wps || '') : '全版本';
+  $('#f-level').value = f ? (f.compat?.level || 'both') : 'both';
+
+  $('#version-fields').style.display = f ? '' : 'none';
+  $('#f-changetype').value = '修复';
+  $('#f-changenote').value = '';
+  $('#f-newversion').value = f ? bumpVersion(editBaseVersion, '修复') : '1.0.0';
+  $('#f-newversion').disabled = !f;
+
+  renderParamEditor(f ? f.params : []);
+  syncParamsFromFormula(true);
+  updateNewVersion();
+
+  // 公式里新出现的 {{占位符}} 自动补参数行
+  let syncTimer = null;
+  $('#f-formula').oninput = () => {
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(() => syncParamsFromFormula(false), 200);
+  };
+  // 填写 LAMBDA 定义且调用模板为空时，按定义自动生成调用模板
+  let defTimer = null;
+  $('#f-definition').oninput = () => {
+    clearTimeout(defTimer);
+    defTimer = setTimeout(() => {
+      const d = $('#f-definition').value.trim();
+      const t = $('#f-title').value.trim();
+      if (!d || !t) return;
+      if ($('#f-formula').value.trim()) return;
+      $('#f-formula').value = buildCallFromDef(t, d);
+      $('#lbl-formula').innerHTML = '调用模板 <span class="req">*</span>';
+      syncParamsFromFormula(true);
+    }, 300);
+  };
+
+  $('#edit-dialog').showModal();
+  setTimeout(() => $('#f-title').focus(), 60);
+}
+
+function closeEdit() {
+  state.editingId = null;
+  const dlg = $('#edit-dialog');
+  if (dlg.open) dlg.close();
+}
+
+/* ---------- 批量导入 ---------- */
+function openBulk() {
+  $('#bulk-text').value = '';
+  $('#bulk-preview').textContent = '';
+  $('#bulk-dialog').showModal();
+  setTimeout(() => $('#bulk-text').focus(), 60);
+}
+
+function closeBulk() {
+  const dlg = $('#bulk-dialog');
+  if (dlg.open) dlg.close();
+}
+
+function parseBulk() {
+  const lines = $('#bulk-text').value.split(/\r?\n/).filter((l) => l.trim());
+  const rows = [];
+  lines.forEach((line) => {
+    const cols = line.split('\t');
+    if (cols.length < 3) return;
+    rows.push({
+      catName: cols[0].trim() || '其他',
+      title: cols[1].trim(),
+      definition: cols.slice(2).join('\t').trim(),
+    });
+  });
+  return rows;
+}
+
+function previewBulk() {
+  const rows = parseBulk();
+  const ok = rows.filter((r) => r.title && r.definition.startsWith('='));
+  const dup = ok.filter((r) => state.data.formulas.some((f) => f.title === r.title));
+  $('#bulk-preview').textContent = rows.length
+    ? `识别到 ${ok.length} 条有效行${rows.length - ok.length ? `（${rows.length - ok.length} 行格式不对已忽略）` : ''}${dup.length ? `，其中 ${dup.length} 条同名会被跳过` : ''}`
+    : '';
+}
+
+function doBulkImport() {
+  const rows = parseBulk().filter((r) => r.title && r.definition.startsWith('='));
+  if (!rows.length) { toast('没有解析到有效行：请确认三列用 Tab 分隔'); return; }
+  const catMap = new Map(state.data.categories.map((c) => [c.name, c.id]));
+  const now = todayStr();
+  let added = 0;
+  let skipped = 0;
+  rows.forEach((r) => {
+    if (state.data.formulas.some((f) => f.title === r.title)) { skipped++; return; }
+    let catId = catMap.get(r.catName);
+    if (!catId) {
+      catId = 'c_' + Math.random().toString(36).slice(2, 7);
+      state.data.categories.push({ id: catId, name: r.catName, icon: '📄' });
+      catMap.set(r.catName, catId);
+    }
+    const params = extractDefParams(r.definition).map((n) => ({ name: n, desc: '', example: '' }));
+    const formula = buildCallFromDef(r.title, r.definition);
+    const id = 'f_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    state.data.formulas.unshift({
+      id,
+      title: r.title,
+      category: catId,
+      tags: [r.catName],
+      summary: `参数：${params.map((p) => p.name).join('、') || '无'}`,
+      formula,
+      definition: r.definition,
+      params,
+      detail: '',
+      notes: '',
+      compat: { excel: '', wps: '', level: 'both' },
+      level: 'intermediate',
+      createdAt: now,
+      updatedAt: now,
+      version: '1.0.0',
+      versions: [{ version: '1.0.0', date: now, type: '新增', summary: '批量导入', formula, definition: r.definition }],
+    });
+    added++;
+  });
+  state.data.updatedAt = new Date().toISOString();
+  persist();
+  closeBulk();
+  renderSidebar();
+  renderList();
+  renderFileState();
+  if (state.fileHandle) saveToBoundFile(false);
+  toast(`导入完成：新增 ${added} 条${skipped ? `，跳过 ${skipped} 条同名` : ''}`);
+}
+
+function renderParamEditor(params) {
+  const ed = $('#param-editor');
+  ed.innerHTML = '';
+  const list = (params || []).filter((p) => p && p.name);
+  list.forEach((p) => addParamRow(p));
+}
+
+function addParamRow(p = {}) {
+  const ed = $('#param-editor');
+  const row = document.createElement('div');
+  row.className = 'param-row';
+  row.innerHTML = `
+    <input class="p-name mono" placeholder="参数名" value="${esc(p.name || '')}">
+    <input class="p-desc" placeholder="参数说明" value="${esc(p.desc || '')}">
+    <input class="p-eg" placeholder="示例" value="${esc(p.example || '')}">
+    <button class="param-del" title="删除该参数">×</button>`;
+  row.querySelector('.param-del').onclick = () => row.remove();
+  ed.appendChild(row);
+  return row;
+}
+
+/* 从 LAMBDA 定义头部提取参数名（过滤 [可选] 与嵌套 LAMBDA 参数） */
+function extractDefParams(def) {
+  const s = (def || '').trim();
+  const m = s.match(/^=?LAMBDA\s*\(/i);
+  if (!m) return [];
+  let i = m[0].length;
+  let depth = 1;
+  let cur = '';
+  let out = [];
+  let inStr = false;
+  for (; i < s.length; i++) {
+    const c = s[i];
+    if (inStr) {
+      cur += c;
+      if (c === '"') {
+        if (s[i + 1] === '"') { cur += '"'; i++; }
+        else inStr = false;
+      }
+      continue;
+    }
+    if (c === '"') { inStr = true; cur += c; continue; }
+    if (c === '(' || c === '{') { depth++; cur += c; continue; }
+    if (c === ')' || c === '}') {
+      depth--;
+      if (depth === 0) { out.push(cur); break; }
+      cur += c;
+      continue;
+    }
+    if ((c === ',' || c === ';') && depth === 1) { out.push(cur); cur = ''; continue; }
+    cur += c;
+  }
+  return out
+    .map((x) => x.trim().replace(/^\s*\[|\]\s*$/g, '').trim())
+    .filter((x) => /^[A-Za-z_\u4e00-\u9fa5][A-Za-z0-9_.\u4e00-\u9fa5]*$/.test(x));
+}
+
+function buildCallFromDef(title, def) {
+  const name = (title || '').replace(/\s+/g, '');
+  const names = extractDefParams(def);
+  if (!names.length) return `=${name}()`;
+  return `=${name}(${names.map((n) => `{{${n}}}`).join(', ')})`;
+}
+
+function syncParamsFromFormula(force) {
+  const formula = $('#f-formula').value;
+  const found = [];
+  const re = /\{\{(.+?)\}\}/g;
+  let m;
+  while ((m = re.exec(formula))) {
+    if (!found.includes(m[1])) found.push(m[1]);
+  }
+  const exist = $$('#param-editor .param-row')
+    .map((r) => r.querySelector('.p-name').value.trim())
+    .filter(Boolean);
+  found.forEach((name) => {
+    if (!exist.includes(name)) addParamRow({ name });
+  });
+  if (force && !found.length && !$$('#param-editor .param-row').length) addParamRow();
+}
+
+function updateNewVersion() {
+  if (!state.editingId) return;
+  $('#f-newversion').value = bumpVersion(editBaseVersion, $('#f-changetype').value);
+}
+
+function saveFormula() {
+  const title = $('#f-title').value.trim();
+  let formula = $('#f-formula').value.trim();
+  const definition = $('#f-definition').value.trim();
+  if (!title) { toast('请填写标题'); $('#f-title').focus(); return; }
+  if (!formula && definition) formula = buildCallFromDef(title, definition);
+  if (!formula) { toast('请填写公式内容或函数定义'); $('#f-formula').focus(); return; }
+
+  const params = $$('#param-editor .param-row').map((r) => ({
+    name: r.querySelector('.p-name').value.trim(),
+    desc: r.querySelector('.p-desc').value.trim(),
+    example: r.querySelector('.p-eg').value.trim(),
+  })).filter((p) => p.name && formula.includes('{{' + p.name + '}}'));
+
+  const fields = {
+    title,
+    category: $('#f-category').value,
+    tags: $('#f-tags').value.split(/[,，、]+/).map((s) => s.trim()).filter(Boolean),
+    summary: $('#f-summary').value.trim(),
+    formula,
+    definition,
+    params,
+    detail: $('#f-detail').value.trim(),
+    notes: $('#f-notes').value.trim(),
+    compat: {
+      excel: $('#f-excel').value.trim(),
+      wps: $('#f-wps').value.trim(),
+      level: $('#f-level').value,
+    },
+  };
+  const now = todayStr();
+  const editingId = state.editingId;
+
+  if (editingId) {
+    const f = state.data.formulas.find((x) => x.id === editingId);
+    if (!f) { toast('公式不存在'); return; }
+    // 没有任何改动时不生成无意义的新版本
+    const sameFields = ['title', 'category', 'summary', 'formula', 'definition', 'detail', 'notes'].every((k) => (f[k] || '') === (fields[k] || ''));
+    const sameJson = JSON.stringify(f.tags || []) === JSON.stringify(fields.tags)
+      && JSON.stringify(f.params || []) === JSON.stringify(fields.params)
+      && JSON.stringify(f.compat || {}) === JSON.stringify(fields.compat);
+    if (sameFields && sameJson) { toast('内容没有变化，未生成新版本'); return; }
+    const type = $('#f-changetype').value;
+    const newVer = $('#f-newversion').value.trim() || bumpVersion(f.version, type);
+    const note = $('#f-changenote').value.trim() || type;
+    Object.assign(f, fields);
+    f.version = newVer;
+    f.updatedAt = now;
+    if (!Array.isArray(f.versions)) f.versions = [];
+    f.versions = f.versions.filter((v) => v.version !== newVer);
+    f.versions.unshift({ version: newVer, date: now, type, summary: note, formula, definition });
+    state.selectedId = f.id;
+  } else {
+    const id = 'f_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+    const f = {
+      id, ...fields, createdAt: now, updatedAt: now, version: '1.0.0',
+      versions: [{ version: '1.0.0', date: now, type: '新增', summary: '初始版本', formula, definition }],
+    };
+    state.data.formulas.unshift(f);
+    state.selectedId = id;
+    state.category = 'all';
+    state.tag = null;
+    state.query = '';
+    $('#search-input').value = '';
+  }
+
+  state.data.updatedAt = new Date().toISOString();
+  persist();
+  closeEdit();
+  renderSidebar();
+  renderList();
+  renderDetail();
+  renderFileState();
+  if (state.fileHandle) saveToBoundFile(false);
+  toast(editingId ? '已保存并生成新版本' : '已创建公式');
+}
+
+function duplicateFormula(f) {
+  const copy = JSON.parse(JSON.stringify(f));
+  copy.id = 'f_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  copy.title = f.title + '（副本）';
+  copy.createdAt = todayStr();
+  copy.updatedAt = todayStr();
+  copy.version = '1.0.0';
+  copy.versions = [{ version: '1.0.0', date: todayStr(), type: '新增', summary: '从「' + f.title + '」复制', formula: f.formula, definition: f.definition || '' }];
+  state.data.formulas.unshift(copy);
+  state.selectedId = copy.id;
+  state.data.updatedAt = new Date().toISOString();
+  persist();
+  renderSidebar();
+  renderList();
+  renderDetail();
+  renderFileState();
+  if (state.fileHandle) saveToBoundFile(false);
+  toast('已复制为新公式，可继续编辑');
+}
+
+function deleteFormula(id) {
+  const f = state.data.formulas.find((x) => x.id === id);
+  if (!f) return;
+  if (!confirm(`确定删除「${f.title}」？\n建议先「导出」一份 JSON 备份。`)) return;
+  state.data.formulas = state.data.formulas.filter((x) => x.id !== id);
+  state.data.updatedAt = new Date().toISOString();
+  if (state.selectedId === id) state.selectedId = state.data.formulas[0]?.id || null;
+  state.versionView = null;
+  persist();
+  renderSidebar();
+  renderList();
+  renderDetail();
+  renderFileState();
+  if (state.fileHandle) saveToBoundFile(false);
+  toast('已删除');
+}
+
+/* =====================================================
+ *  文件与导入导出
+ * ===================================================== */
+function persistSilent() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify(state.data)); } catch (e) { /* ignore */ }
+}
+
+async function bindFile() {
+  if (!window.showOpenFilePicker) {
+    toast('当前浏览器不支持直接绑定文件，请改用 Chrome / Edge 打开本页，或用「导入 / 导出」');
+    return;
+  }
+  try {
+    const [handle] = await window.showOpenFilePicker({
+      types: [{ description: '公式库 JSON', accept: { 'application/json': ['.json'] } }],
+      multiple: false,
+    });
+    const file = await handle.getFile();
+    let parsed;
+    try { parsed = JSON.parse(await file.text()); }
+    catch (e) { toast('文件不是有效的 JSON'); return; }
+
+    const d = normalizeData(parsed);
+    state.fileHandle = handle;
+
+    if (state.data.formulas.length && d.formulas.length) {
+      const useFile = confirm(
+        `已选择文件「${handle.name}」，其中包含 ${d.formulas.length} 条公式。\n\n` +
+        `点「确定」= 载入文件内容（当前未导出的修改会被覆盖）\n` +
+        `点「取消」= 保留当前数据，保存时写入该文件`
+      );
+      if (useFile) {
+        state.data = d;
+        state.selectedId = d.formulas[0]?.id || null;
+        state.fileDirty = false;
+        persistSilent();
+        renderSidebar(); renderList(); renderDetail();
+      } else {
+        state.fileDirty = true;
+      }
+    } else {
+      state.data = d;
+      state.selectedId = d.formulas[0]?.id || null;
+      state.fileDirty = false;
+      persistSilent();
+      renderSidebar(); renderList(); renderDetail();
+    }
+    renderFileState();
+    toast('已绑定数据文件：' + handle.name);
+  } catch (e) {
+    if (e && e.name === 'AbortError') return;
+    toast('绑定失败：' + (e.message || e));
+  }
+}
+
+function exportJson() {
+  const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `formulas_${todayStr()}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('已导出 JSON 文件');
+}
+
+function exportAfe() {
+  const list = state.data.formulas.filter((f) => f.definition);
+  if (!list.length) { toast('没有可导出的 LAMBDA 定义'); return; }
+  const text = list.map((f) => `${f.title} = ${f.definition.replace(/^=/, '')};`).join('\n\n') + '\n';
+  const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  const a = document.createElement('a');
+  const url = URL.createObjectURL(blob);
+  a.href = url;
+  a.download = `lambdas_${todayStr()}.lambdapy`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast(`已导出 ${list.length} 个 LAMBDA，可粘贴或导入 AFE 的 Modules 页`);
+}
+
+async function importFromUrl() {
+  const url = prompt(
+    '粘贴公式库 JSON 的直链（Gitee / GitHub raw 均可）：\n' +
+    '例如 https://gitee.com/你的用户名/仓库名/raw/master/29_Excel公式库/data/formulas.json'
+  );
+  if (!url) return;
+  try {
+    const res = await fetch(url, { cache: 'no-store' });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const d = normalizeData(await res.json());
+    if (!d.formulas.length) throw new Error('链接里没有识别到公式');
+    if (!confirm(`链接里有 ${d.formulas.length} 条公式，合并导入？（相同 ID 覆盖）`)) return;
+    let added = 0, updated = 0;
+    d.formulas.forEach((nf) => {
+      const i = state.data.formulas.findIndex((x) => x.id === nf.id);
+      if (i >= 0) { state.data.formulas[i] = nf; updated++; } else { state.data.formulas.push(nf); added++; }
+    });
+    d.categories.forEach((c) => {
+      if (!state.data.categories.some((x) => x.id === c.id)) state.data.categories.push(c);
+    });
+    state.data.updatedAt = new Date().toISOString();
+    persist();
+    renderSidebar();
+    renderList();
+    renderDetail();
+    renderFileState();
+    if (state.fileHandle) saveToBoundFile(false);
+    toast(`链接导入完成：新增 ${added} 条，更新 ${updated} 条`);
+  } catch (e) {
+    toast('链接导入失败：' + (e.message || e) + '（跨域受限时请改用「导入」本地文件）');
+  }
+}
+
+function importJson(file) {
+  const reader = new FileReader();
+  reader.onload = () => {
+    let d;
+    try { d = normalizeData(JSON.parse(reader.result)); }
+    catch (e) { toast('导入失败：不是有效的 JSON'); return; }
+    if (!d.formulas.length) { toast('文件中没有公式'); return; }
+    const merge = confirm(
+      `文件中有 ${d.formulas.length} 条公式。\n\n` +
+      `点「确定」= 合并导入（相同 ID 覆盖，其余新增）\n` +
+      `点「取消」= 放弃导入`
+    );
+    if (!merge) return;
+    let added = 0, updated = 0;
+    d.formulas.forEach((nf) => {
+      const i = state.data.formulas.findIndex((x) => x.id === nf.id);
+      if (i >= 0) { state.data.formulas[i] = nf; updated++; }
+      else { state.data.formulas.push(nf); added++; }
+    });
+    d.categories.forEach((c) => {
+      if (!state.data.categories.some((x) => x.id === c.id)) state.data.categories.push(c);
+    });
+    state.data.updatedAt = new Date().toISOString();
+    persist();
+    renderSidebar();
+    renderList();
+    renderDetail();
+    renderFileState();
+    if (state.fileHandle) saveToBoundFile(false);
+    toast(`导入完成：新增 ${added} 条，更新 ${updated} 条`);
+  };
+  reader.readAsText(file);
+}
+
+/* =====================================================
+ *  启动
+ * ===================================================== */
+$('#btn-save').onclick = () => saveToBoundFile(true);
+$('#file-import').onchange = (e) => {
+  const file = e.target.files && e.target.files[0];
+  if (file) importJson(file);
+  e.target.value = '';
+};
+$('#f-formula').addEventListener('input', () => syncParamsFromFormula());
+$('#f-changetype').addEventListener('change', updateNewVersion);
+
+init();
+</script>
+</body>
+</html>
