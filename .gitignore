@@ -4,3 +4,5 @@
 .shots/
 .edge*/
 .edge_*/
+.bat.log
+.t.bat

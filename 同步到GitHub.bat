@@ -29,7 +29,7 @@ git status --short
 goto done
 
 :doCommit
-set "MSG=更新 %date% %time%"
+set "MSG=更新公式库"
 echo [1/2] 提交：%MSG%
 git commit -m "%MSG%"
 if errorlevel 1 goto fail
